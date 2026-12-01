@@ -21,7 +21,7 @@ export type Database = {
           doc_type: string
           id: string
           owner_id: string | null
-          payload: Json
+          payload: NonNullable<Json>
           share_token: string
           signature: Json | null
           signed_at: string | null
@@ -29,13 +29,14 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
           doc_type?: string
           id?: string
           owner_id?: string | null
-          payload: Json
+          payload: NonNullable<Json>
           share_token?: string
           signature?: Json | null
           signed_at?: string | null
@@ -49,7 +50,7 @@ export type Database = {
           doc_type?: string
           id?: string
           owner_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           share_token?: string
           signature?: Json | null
           signed_at?: string | null
@@ -69,6 +70,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
