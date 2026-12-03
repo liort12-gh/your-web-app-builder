@@ -1451,7 +1451,7 @@ function pgPos(){
     </tbody></table>
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
-    ${payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
+    ${pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
     ${payTable('CREDIT CARDS',P.credit,'credit','card')}
     ${icNote()}
     ${foot()}
@@ -2386,7 +2386,7 @@ function openCalc(){
   const P=S.pos||{}, prow=[];
   if(posOn){
     (P.dom||[]).forEach((r,i)=>{ if(r.on===false) return; prow.push({id:'pd'+i,name:'Debit '+r.fl+' (domestic)',parts:posParts(r.val)}); });
-    (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+' (EEA)',parts:pp}); });
+    (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+(pricingMode()==='semi'?' (Commercial EEA)':' (EEA)'),parts:pp}); });
     (P.credit||[]).forEach((r,i)=>{ if(!rowVisible(r)) return; const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
     const t=(P.ttp||[])[1]; if(t) prow.push({id:'pt',name:t.name,parts:posParts(t.val)});
   }
