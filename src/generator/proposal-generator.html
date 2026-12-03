@@ -101,9 +101,31 @@ select,#topbar input{border:1px solid #DCE5EA;border-radius:8px;padding:8px 10px
 .page [contenteditable]:focus{outline:1.5px solid var(--msp-cyan);outline-offset:2px;border-radius:2px}
 .pad{padding:14mm 15mm 18mm}
 .pfoot{position:absolute;bottom:8mm;left:15mm;right:15mm;display:flex;justify-content:space-between;font:500 7.5pt 'Inter';color:#6B7780}
-.orderpage .ofld{display:grid;grid-template-columns:62mm 1fr;border-bottom:.3mm solid #D5DDE2;padding:2.2mm 0;font-size:9pt}
-.orderpage .ol{font-weight:700;color:var(--ink)}.orderpage .ov{white-space:pre-wrap;color:#26313A}
-.orderpage .onote{font-size:8pt;color:#5A6B76;margin:3mm 0 6mm}
+.orderpage .ohead{display:flex;justify-content:space-between;align-items:center}
+.orderpage .otag{font:700 7pt 'Inter';letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--ink);padding:1.2mm 3mm;border-radius:10mm}
+.orderpage .otitle{font:800 18pt 'Inter';color:var(--ink);margin:4mm 0 4mm;letter-spacing:-.02em}
+.orderpage .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-bottom:4mm}
+.orderpage .ocard{border:.3mm solid #D5DDE2;border-radius:2.5mm;padding:3mm 4mm;background:#FAFCFD}
+.orderpage .ocard.wide{margin-bottom:4mm}
+.orderpage .och{font:700 7.5pt 'Inter';letter-spacing:.08em;text-transform:uppercase;color:var(--msp-cyan,#00A6E4);margin-bottom:1.5mm}
+.orderpage .ofld{display:grid;grid-template-columns:32mm 1fr;gap:3mm;padding:1.6mm 0;font-size:9pt;border-bottom:.2mm dashed #E1E7EB}
+.orderpage .ofld:last-of-type{border-bottom:0}
+.orderpage .ol{color:#5A6B76;font-weight:600}.orderpage .ov{white-space:pre-wrap;color:#1B2630;font-weight:600;min-height:4mm}
+.orderpage [data-ph].empty:before{content:attr(data-ph);color:#A9B6BF;font-weight:400}
+.orderpage .onote{font-size:7.5pt;color:#5A6B76;margin:2mm 0 0}
+.orderpage .otable{width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4mm}
+.orderpage .otable th{background:var(--ink);color:#fff;text-align:left;padding:1.8mm 3mm;font-weight:700}
+.orderpage .otable td{padding:.6mm 3mm;border-bottom:.2mm solid #E6ECEF}
+.orderpage .otable .omod td{font-weight:700;background:#F1F6F9;color:var(--ink)}
+.orderpage .otable .oaccr td:first-child{padding-left:8mm;color:#3A4852}
+.orderpage .otable .na td{color:#9AA7B0}
+.orderpage .otable .oq{width:26mm;text-align:center}
+.orderpage .oqv{display:inline-block;min-width:12mm;padding:.3mm 1mm;border-bottom:.3mm solid #C9D3D9;font-weight:700}
+.orderpage .otable tfoot td{font-weight:800;border-top:.5mm solid var(--ink);border-bottom:0}
+.qrow.sub .qname{padding-left:12px;opacity:.8}
+.qstep{display:flex;align-items:center;gap:2px}.qstep input{width:44px;text-align:center}
+.qstep button{width:22px;height:22px;border-radius:6px;border:1px solid #D5DDE2;background:#fff;cursor:pointer;line-height:1}
+.qna{font-size:11px;color:#9AA7B0}.otot{float:right;font-weight:500;font-size:11px;opacity:.7}
 .otable{width:100%;border-collapse:collapse;font-size:9pt}
 .otable th{background:var(--msp-dark);color:#fff;text-align:left;padding:2.2mm 3mm;font-weight:700}
 .otable td{border-bottom:.3mm solid #D5DDE2;padding:2mm 3mm;vertical-align:top}
@@ -271,6 +293,7 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
   .page{box-shadow:none;page-break-after:always;margin:0}
   .page:last-child{page-break-after:auto}
   .page [contenteditable]:hover,.page [contenteditable]:focus{outline:none}
+  .orderpage .ov.empty:before{content:""}
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#1B2530} }
 :root[data-theme="dark"]{--bg:#1B2530}
@@ -283,8 +306,8 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
     <div class="seg" id="docTypeSeg">
       <button data-dt="merchant">Merchant</button>
       <button data-dt="partner">Partner</button>
-      <button data-dt="pos">POS only</button>
-      <button data-dt="order">POS order</button>
+      <button data-dt="pos">Hardware only</button>
+      <button data-dt="order">POS Order (internal)</button>
     </div>
     <div class="seg" id="langSeg" title="Taal van het voorstel" aria-label="Taal van het voorstel">
       <button data-lang="nl">NL</button>
@@ -445,44 +468,86 @@ const ORDER_MODELS=[
   {k:'p3kh',name:'P3KH',acc:[]},
   {k:'p3air',name:'P3 Air',acc:['Chargebase Single','Chargebase 4 slot','Tempered glass','Hand Strap']}
 ];
-function orderState(){ if(!S.order) S.order={partner:'',reseller:'',address:'',q:{}}; if(!S.order.q) S.order.q={}; return S.order; }
+function orderState(){
+  if(!S.order) S.order={};
+  const O=S.order; if(!O.q) O.q={};
+  // migrate older "name + accountnr" single fields
+  if(O.partner!=null && O.partnerName==null){ O.partnerName=O.partner; }
+  if(O.reseller!=null && O.resellerName==null){ O.resellerName=O.reseller; }
+  delete O.partner; delete O.reseller;
+  ['partnerName','partnerNo','resellerName','resellerNo','address','ref','notes'].forEach(k=>{ if(O[k]==null) O[k]=''; });
+  return O;
+}
+function orderTotal(O){ return Object.values(O.q).reduce((a,n)=>a+(+n||0),0); }
 function renderOrderSidebar(sb){
   const O=orderState();
-  const qi=(k,l,dis)=>`<div class="qrow"><span class="qname">${esc(l)}</span><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-oq="${k}" value="${+(O.q[k]||0)||''}" ${dis?'disabled':''}></div>`;
-  let h=`<h3>Gegevens</h3>
-    <div class="fld"><label>Partnernaam + accountnr</label><input data-of="partner" value="${esc(O.partner)}"></div>
-    <div class="fld"><label>Reseller van partner + accountnr</label><input data-of="reseller" value="${esc(O.reseller)}"></div>
-    <div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div>
+  const f=(k,l,ph)=>`<div class="fld"><label>${l}</label><input data-of="${k}" value="${esc(O[k])}" placeholder="${ph||''}"></div>`;
+  const qi=(k,l,dis,sub)=>`<div class="qrow${sub?' sub':''}"><span class="qname">${esc(l)}</span>${dis?'<span class="qna">N/A</span>':`<div class="qstep"><button type="button" data-qd="${k}" data-d="-1" aria-label="Minder">−</button><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-oq="${k}" value="${+(O.q[k]||0)||''}"><button type="button" data-qd="${k}" data-d="1" aria-label="Meer">+</button></div>`}</div>`;
+  let h=`<h3>Partner</h3>${f('partnerName','Accountnaam','Bijv. Kassa Partner BV')}${f('partnerNo','Accountnummer','Bijv. 1234567')}
+    <h3>Reseller van partner</h3>${f('resellerName','Accountnaam')}${f('resellerNo','Accountnummer')}
+    <h3>Levering</h3><div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div>
     <div class="hint">Leeg verzendadres = opgeslagen adres in MyParcel.</div>
-    <h3>Bestelling</h3>`;
+    ${f('ref','Referentie (optioneel)')}
+    <h3>Bestelling <span class="otot">${orderTotal(O)} stuks</span></h3>`;
   ORDER_MODELS.forEach(m=>{
-    h+=qi(m.k, m.name+(m.na?' (N/A)':''), m.na);
-    m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j, '\u2003'+a, false); });
+    h+=qi(m.k, m.name, m.na, false);
+    m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j, a, false, true); });
   });
-  h+=`<div class="hint">Vul per model en accessoire het aantal in. Het formulier bevat geen prijzen.</div>`;
+  h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div>
+    <div class="hint">Je kunt alle velden ook direct in het document invullen. Het formulier bevat geen prijzen.</div>`;
   sb.innerHTML=h;
   sb.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{ O[el.dataset.of]=el.value; renderPreview(); }));
-  sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ const n=Math.max(0,parseInt(el.value)||0); if(n) O.q[el.dataset.oq]=n; else delete O.q[el.dataset.oq]; renderPreview(); }));
+  const setQ=(k,n)=>{ n=Math.max(0,parseInt(n)||0); if(n) O.q[k]=n; else delete O.q[k]; };
+  sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ setQ(el.dataset.oq, el.value); const t=sb.querySelector('.otot'); if(t) t.textContent=orderTotal(O)+' stuks'; renderPreview(); }));
+  sb.querySelectorAll('[data-qd]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.qd; setQ(k,(+(O.q[k]||0))+(+b.dataset.d)); renderOrderSidebar(sb); renderPreview(); }));
 }
 function pgOrder(){
   const O=orderState(), q=k=>{ const n=+(O.q[k]||0); return n>0?String(n):''; };
+  const ed=(k,ph,multi)=>`<div class="ov${O[k]?'':' empty'}" contenteditable data-oe="${k}"${multi?' data-multi="1"':''} data-ph="${esc(ph)}">${esc(O[k]||'')}</div>`;
+  const cell=(k,dis)=>dis?'<span class="ona">N/A</span>':`<span class="oqv${q(k)?'':' empty'}" contenteditable data-oeq="${k}" data-ph="0">${q(k)}</span>`;
   const rows=ORDER_MODELS.map(m=>{
-    const acc=m.acc.length?m.acc.map((a,j)=>`<div class="oacc"><span>${esc(a)}</span><b>${q(m.k+'.'+j)}</b></div>`).join(''):'<div class="oacc"><span>-</span><b></b></div>';
-    return `<tr${m.na?' class="na"':''}><td class="om">${m.na?`<s>${esc(m.name)}</s>`:esc(m.name)}</td><td class="oq">${m.na?'N/A':q(m.k)}</td><td colspan="2" class="oa">${acc}</td></tr>`;
+    let r=`<tr class="omod${m.na?' na':''}"><td>${m.na?`<s>${esc(m.name)}</s>`:esc(m.name)}</td><td class="oq">${cell(m.k,m.na)}</td></tr>`;
+    m.acc.forEach((a,j)=>{ r+=`<tr class="oaccr"><td>${esc(a)}</td><td class="oq">${cell(m.k+'.'+j,false)}</td></tr>`; });
+    return r;
   }).join('');
-  const fld=(l,v)=>`<div class="ofld"><div class="ol">${l}</div><div class="ov">${esc(v||'')}</div></div>`;
+  const PH=L('Klik om in te vullen','Click to fill in','Cliquez pour remplir');
+  const AN=L('Accountnaam','Account name','Nom du compte'), NO=L('Accountnummer','Account number','Numéro de compte');
   return `<div class="page orderpage"><div class="pad">
-    ${logoBlock()}
-    <h2 class="sec" contenteditable>POS Terminal Order</h2>
-    ${fld(L('Partnernaam + accountnr','Partner name + account no.','Nom du partenaire + n° de compte'),O.partner)}
-    ${fld(L('Reseller van partner + accountnr','Reseller of partner + account no.','Revendeur du partenaire + n° de compte'),O.reseller)}
-    ${fld(L('Verzendadres','Ship to address','Adresse de livraison'),O.address)}
-    <p class="onote" contenteditable>${L('Als het adresveld leeg is, wordt de bestelling verzonden naar het opgeslagen adres in MyParcel.','If the address field is empty, the order will be sent to the saved address in MyParcel.','Si le champ adresse est vide, la commande sera envoyée à l\'adresse enregistrée dans MyParcel.')}</p>
-    <table class="otable"><thead><tr><th>${L('Model','Model','Modèle')}</th><th>${L('Aantal','Quantity')}</th><th>${L('Accessoires','Accessories','Accessoires')}</th><th class="oqh">${L('Aantal','Quantity')}</th></tr></thead>
-    <tbody>${rows}</tbody></table>
-    <div class="pfoot"><span>POS Terminal Order</span><span class="pn"></span></div>
+    <div class="ohead">${logoBlock()}<div class="otag">${L('Intern','Internal','Interne')}</div></div>
+    <h2 class="otitle">POS Terminal Order</h2>
+    <div class="ogrid">
+      <div class="ocard"><div class="och">Partner</div>
+        <div class="ofld"><div class="ol">${AN}</div>${ed('partnerName',PH)}</div>
+        <div class="ofld"><div class="ol">${NO}</div>${ed('partnerNo',PH)}</div></div>
+      <div class="ocard"><div class="och">${L('Reseller van partner','Reseller of partner','Revendeur du partenaire')}</div>
+        <div class="ofld"><div class="ol">${AN}</div>${ed('resellerName',PH)}</div>
+        <div class="ofld"><div class="ol">${NO}</div>${ed('resellerNo',PH)}</div></div>
+    </div>
+    <div class="ocard wide"><div class="och">${L('Levering','Delivery','Livraison')}</div>
+      <div class="ofld"><div class="ol">${L('Verzendadres','Ship to address','Adresse de livraison')}</div>${ed('address',L('Opgeslagen adres in MyParcel','Saved address in MyParcel','Adresse enregistrée dans MyParcel'),true)}</div>
+      <div class="ofld"><div class="ol">${L('Referentie','Reference','Référence')}</div>${ed('ref','—')}</div>
+      <p class="onote">${L('Als het adresveld leeg is, wordt de bestelling verzonden naar het opgeslagen adres in MyParcel.','If the address field is empty, the order will be sent to the saved address in MyParcel.','Si le champ adresse est vide, la commande sera envoyée à l\'adresse enregistrée dans MyParcel.')}</p>
+    </div>
+    <table class="otable"><thead><tr><th>${L('Model / accessoire','Model / accessory','Modèle / accessoire')}</th><th class="oq">${L('Aantal','Quantity','Quantité')}</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td>${L('Totaal aantal','Total quantity','Quantité totale')}</td><td class="oq">${orderTotal(O)}</td></tr></tfoot></table>
+    <div class="ocard wide"><div class="och">${L('Opmerkingen','Notes','Remarques')}</div>${ed('notes','—',true)}</div>
   </div></div>`;
 }
+function bindOrderPreview(pv){
+  const O=orderState();
+  const resync=()=>{ const sb=document.getElementById('sidebar')||document.querySelector('.sidebar'); if(sb&&S.docType==='order') renderOrderSidebar(sb); };
+  pv.querySelectorAll('[data-oe]').forEach(el=>{
+    el.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!el.dataset.multi){ e.preventDefault(); el.blur(); } });
+    el.addEventListener('input',()=>el.classList.toggle('empty',!el.textContent.trim()));
+    el.addEventListener('blur',()=>{ O[el.dataset.oe]=el.innerText.replace(/\n+$/,'').trim(); el.classList.toggle('empty',!O[el.dataset.oe]); resync(); });
+  });
+  pv.querySelectorAll('[data-oeq]').forEach(el=>{
+    el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } else if(e.key.length===1&&!/\d/.test(e.key)) e.preventDefault(); });
+    el.addEventListener('blur',()=>{ const n=Math.max(0,parseInt(el.textContent)||0); if(n) O.q[el.dataset.oeq]=n; else delete O.q[el.dataset.oeq]; resync(); renderPreview(); });
+  });
+}
+
 function posDefaults(lang){
   const lg=lang||'nl';
   const P=(nl,e,f)=>LL(lg,nl,e,f);
@@ -1382,6 +1447,7 @@ function renderPreview(){
   if(S.pages.sig) h+=pgSig();
   }
   pv.innerHTML=h;
+  if(S.docType==='order') bindOrderPreview(pv);
   paginateTables();
   // POS page must never run into the footer: tighten automatically if it would
   pv.querySelectorAll('.page.pospage').forEach(pg=>{
@@ -1700,7 +1766,7 @@ function flash(msg, ok){ const el=document.getElementById('saveState'); el.textC
 function captureEdits(){
   const out={};
   document.querySelectorAll('#preview [contenteditable]').forEach((el,i)=>{
-    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel) return;
+    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq) return;
     out[i]=el.innerHTML;
   });
   return out;
@@ -1708,7 +1774,7 @@ function captureEdits(){
 function applyEdits(map){
   if(!map) return;
   document.querySelectorAll('#preview [contenteditable]').forEach((el,i)=>{
-    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel) return;
+    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq) return;
     if(map[i]!=null) el.innerHTML=map[i];
   });
 }
@@ -2088,7 +2154,7 @@ async function makePdfBlob(onProgress){
   return pdf.output('blob');
 }
 function pdfFilename(){
-  if(S.docType==='order'){ const n=((S.order&&S.order.partner)||'').replace(/[\\/:*?"<>|\[\]]/g,'').trim(); return `POS Terminal Order MultiSafepay${n?' - '+n:''}.pdf`; }
+  if(S.docType==='order'){ const n=((S.order&&(S.order.partnerName||S.order.partner))||'').replace(/[\\/:*?"<>|\[\]]/g,'').trim(); return `POS Terminal Order MultiSafepay${n?' - '+n:''}.pdf`; }
   const b=(S.fields.bedrijf||'voorstel').replace(/[\\/:*?"<>|\[\]]/g,'').trim()||'voorstel';
   const t=L(S.docType==='partner'?'Partner overeenkomst':'Voorstel', S.docType==='partner'?'Partner agreement':'Proposal', S.docType==='partner'?'Contrat de partenariat':'Proposition');
   return `${t} MultiSafepay - ${b}.pdf`;
