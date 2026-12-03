@@ -11,3 +11,5 @@
 
 - Keep agreement language variants in the generator document and select them through `agreementText`; this keeps preview and PDF content on the same language path.
 - Tool feedback lives in public.tool_feedback, reachable only via server functions in src/lib/feedback.functions.ts (RLS on, no policies); approve/reject status stays owner-only, colleagues only see follow-up questions to answer.
+- Generator French: L(nl,en,fr) falls back to the FR map keyed by the English text, then English; add a third argument only for computed strings. Keeps ~130 call sites untouched.
+- POS order form is docType 'order' with state in S.order; it has no prices and its own sidebar (renderOrderSidebar).

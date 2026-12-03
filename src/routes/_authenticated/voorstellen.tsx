@@ -84,7 +84,7 @@ function OverviewPage() {
             <div className="min-w-0">
               <h2 className="truncate text-sm font-semibold text-card-foreground">{row.name}</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {row.docType === "partner" ? "Partner" : "Merchant"} · bijgewerkt{" "}
+                {{ partner: "Partner", pos: "POS only", order: "POS bestelling", merchant: "Merchant" }[row.docType]} · bijgewerkt{" "}
                 {formatDate(row.updatedAt)}
               </p>
             </div>

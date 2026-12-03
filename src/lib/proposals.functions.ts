@@ -3,10 +3,15 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export type DocType = "merchant" | "partner" | "pos" | "order";
+const DOC_TYPES = ["merchant", "partner", "pos", "order"] as const;
+const toDocType = (v: string): DocType =>
+  (DOC_TYPES as readonly string[]).includes(v) ? (v as DocType) : "merchant";
+
 export type ProposalSummary = {
   id: string;
   name: string;
-  docType: "merchant" | "partner";
+  docType: DocType;
   updatedAt: string;
 };
 
@@ -43,7 +48,7 @@ export const listMyProposals = createServerFn({ method: "POST" })
     return (data ?? []).map((p) => ({
       id: p.client_id as string,
       name: p.title,
-      docType: p.doc_type === "partner" ? "partner" : "merchant",
+      docType: toDocType(p.doc_type),
       updatedAt: p.updated_at,
     }));
   });
@@ -66,7 +71,7 @@ export const getMyProposal = createServerFn({ method: "POST" })
     return {
       id: row.client_id as string,
       name: row.title,
-      docType: row.doc_type === "partner" ? "partner" : "merchant",
+      docType: toDocType(row.doc_type),
       payload: String(row.payload),
       updatedAt: row.updated_at,
     };
@@ -80,7 +85,7 @@ export const saveMyProposal = createServerFn({ method: "POST" })
         .object({
           id: z.string().trim().min(1).max(120),
           name: z.string().trim().min(1).max(200),
-          docType: z.enum(["merchant", "partner"]),
+          docType: z.enum(DOC_TYPES),
           payload: z.string().min(2).max(4_000_000),
         })
         .parse(input),

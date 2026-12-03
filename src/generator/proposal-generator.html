@@ -101,6 +101,15 @@ select,#topbar input{border:1px solid #DCE5EA;border-radius:8px;padding:8px 10px
 .page [contenteditable]:focus{outline:1.5px solid var(--msp-cyan);outline-offset:2px;border-radius:2px}
 .pad{padding:14mm 15mm 18mm}
 .pfoot{position:absolute;bottom:8mm;left:15mm;right:15mm;display:flex;justify-content:space-between;font:500 7.5pt 'Inter';color:#6B7780}
+.orderpage .ofld{display:grid;grid-template-columns:62mm 1fr;border-bottom:.3mm solid #D5DDE2;padding:2.2mm 0;font-size:9pt}
+.orderpage .ol{font-weight:700;color:var(--ink)}.orderpage .ov{white-space:pre-wrap;color:#26313A}
+.orderpage .onote{font-size:8pt;color:#5A6B76;margin:3mm 0 6mm}
+.otable{width:100%;border-collapse:collapse;font-size:9pt}
+.otable th{background:var(--msp-dark);color:#fff;text-align:left;padding:2.2mm 3mm;font-weight:700}
+.otable td{border-bottom:.3mm solid #D5DDE2;padding:2mm 3mm;vertical-align:top}
+.otable th:nth-child(2),.otable td.oq{width:22mm;text-align:center}.otable th.oqh{width:22mm;text-align:center}
+.otable td.om{font-weight:600;width:45mm}.otable tr.na td{color:#9AA5AD}
+.otable .oacc{display:grid;grid-template-columns:1fr 22mm;padding:.6mm 0}.otable .oacc b{text-align:center;font-weight:600}
 .plogo{display:flex;align-items:center;gap:2.2mm;margin-bottom:7mm}
 .plogo svg{width:8.5mm;height:8.5mm}
 .plogo .wm{font-size:14.5pt;font-weight:800;color:var(--msp-dark);letter-spacing:-.01em}
@@ -275,10 +284,12 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
       <button data-dt="merchant">Merchant</button>
       <button data-dt="partner">Partner</button>
       <button data-dt="pos">POS only</button>
+      <button data-dt="order">POS order</button>
     </div>
     <div class="seg" id="langSeg" title="Taal van het voorstel" aria-label="Taal van het voorstel">
       <button data-lang="nl">NL</button>
       <button data-lang="en">EN</button>
+      <button data-lang="fr">FR</button>
     </div>
     <div class="proposal-context">
       <select id="savedSel" title="Open een opgeslagen voorstel"><option value="">— Opgeslagen voorstellen —</option></select>
@@ -336,27 +347,31 @@ document.getElementById('brandmark').innerHTML = MARK;
 /* ---------- taal ---------- */
 /* De app zelf blijft Nederlands; alleen het voorstel schakelt tussen NL en EN. */
 function curLang(){ try{ return (S && S.lang) || 'nl'; }catch(e){ return 'nl'; } }
-function L(nl,en){ return curLang()==='en' ? en : nl; }
+/* French: explicit third argument, else looked up by the English text, else English */
+const FR={"Price on request": "Prix sur demande", "n/a": "n/a", "Cartes Bancaires (France)": "Cartes Bancaires (France)", "Bancontact (+QR) (Belgium)": "Bancontact (+QR) (Belgique)", "Postepay (Italy)": "Postepay (Italie)", "Dankort (Denmark)": "Dankort (Danemark)", "iDEAL (+QR) (Netherlands)": "iDEAL (+QR) (Pays-Bas)", "Belfius (Belgium)": "Belfius (Belgique)", "KBC/CBC (Belgium)": "KBC/CBC (Belgique)", "EPS (Austria)": "EPS (Autriche)", "MyBank (Italy)": "MyBank (Italie)", "Przelewy24 (Poland)": "Przelewy24 (Pologne)", "Trustly (Europe)": "Trustly (Europe)", "TrustPay (Czech Republic)": "TrustPay (République tchèque)", "Bizum (Spain)": "Bizum (Espagne)", "Bizum fees": "Frais Bizum", "Bank transfer": "Virement bancaire", "MultiSafepay Pay After Delivery (NL)": "MultiSafepay Paiement après livraison (NL)", "MultiSafepay Pay in Instalments (NL)": "MultiSafepay Paiement en plusieurs fois (NL)", "Riverty (NL, BE and DE)": "Riverty (NL, BE et DE)", "PayPal fees": "Frais PayPal", "Credit/debit card fees": "Frais de carte de crédit/débit", "Various, incl. Fashioncheque, Intersolve.": "Divers, dont Fashioncheque, Intersolve.", "Gift card fees": "Frais de carte cadeau", "Connection fee per active device per month**": "Frais de connexion par appareil actif par mois**", "Licence fee per active Tap to Pay device per month": "Frais de licence par appareil Tap to Pay actif par mois", "Markup per Tap to Pay transaction": "Majoration par transaction Tap to Pay", "Netherlands (merchant in NL)": "Pays-Bas (commerçant aux Pays-Bas)", "Belgium (merchant in BE)": "Belgique (commerçant en Belgique)", "Germany (merchant in DE)": "Allemagne (commerçant en Allemagne)", "Spain (merchant in ES)": "Espagne (commerçant en Espagne)", "Italy (merchant in IT)": "Italie (commerçant en Italie)", "France (merchant in FR)": "France (commerçant en France)", "Luxembourg (merchant in LU)": "Luxembourg (commerçant au Luxembourg)", "Current rate": "Tarif actuel", "Personal proposal for:": "Proposition personnelle pour :", "Prepared by:": "Préparé par :", "Proposal date:": "Date de la proposition :", "Proposal valid until:": "Proposition valable jusqu'au :", "Contract term:": "Durée du contrat :", "Acquirer &amp; processor": "Acquéreur &amp; processeur", "No third parties": "Aucun intermédiaire", "Higher availability; fewer links in the chain, more control.": "Disponibilité accrue : moins de maillons dans la chaîne, plus de contrôle.", "Faster payouts": "Versements plus rapides", "Avoid delays and wasted time with fast payouts in multiple currencies.": "Évitez les retards et les pertes de temps grâce à des versements rapides dans plusieurs devises.", "Better conversion": "Meilleure conversion", "Higher acceptance rates for local and international payments.": "Taux d'acceptation plus élevés pour les paiements locaux et internationaux.", "Integrate and process payments your way": "Intégrez et traitez les paiements à votre façon", "With in-house developed solutions, dedicated developers and a specialised integration team, you always benefit from the latest developments.": "Grâce à des solutions développées en interne, des développeurs dédiés et une équipe d'intégration spécialisée, vous profitez toujours des dernières innovations.", "Our powerful, flexible integration. Perfect for a tailor-made setup.": "Notre intégration puissante et flexible. Idéale pour une configuration sur mesure.", "Ready-made plugins &amp; apps": "Plugins &amp; applications prêts à l'emploi", "In-house developed integrations for all ecommerce platforms, equipped with the latest features.": "Des intégrations développées en interne pour toutes les plateformes e-commerce, dotées des dernières fonctionnalités.", "Process payments quickly and easily through our hosted payment pages. Secure, fast and packed with innovative features.": "Traitez les paiements rapidement et facilement via nos pages de paiement hébergées. Sécurisées, rapides et riches en fonctionnalités innovantes.", "Simplify working with our API through our SDK, fully integrated within your app.": "Simplifiez l'utilisation de notre API grâce à notre SDK, entièrement intégré à votre application.", "Integrate payment methods into your checkout and use our smart payment components for the perfect payment experience.": "Intégrez les méthodes de paiement dans votre checkout et utilisez nos composants de paiement intelligents pour une expérience de paiement parfaite.", "Payment links": "Liens de paiement", "Flexible, fast and simple. Generate and send payment links via paper invoices (QR) or email/SMS, for example.": "Flexible, rapide et simple. Générez et envoyez des liens de paiement, par exemple via des factures papier (QR) ou par e-mail/SMS.", "Improve your business with MultiSafepay": "Développez votre activité avec MultiSafepay", "Optimise your conversion": "Optimisez votre conversion", "Deliver a frictionless payment experience": "Offrez une expérience de paiement sans friction", "Win back lost revenue with Second Chance emails": "Récupérez le chiffre d'affaires perdu grâce aux e-mails Second Chance", "Store and encrypt data for lightning-fast repeat purchases": "Enregistrez et chiffrez les données pour des achats répétés ultra-rapides", "Optimise the payment experience for mobile devices": "Optimisez l'expérience de paiement sur mobile", "Sell internationally": "Vendez à l'international", "Expand abroad with ease": "Développez-vous facilement à l'étranger", "Offer the right payment methods for the right market": "Proposez les bonnes méthodes de paiement pour chaque marché", "Accept and process up to 12 currencies": "Acceptez et traitez jusqu'à 12 devises", "Show payment pages in the right language": "Affichez les pages de paiement dans la bonne langue", "Streamline invoicing and accounting": "Simplifiez la facturation et la comptabilité", "Keep your administration clear": "Gardez une administration claire", "Create your own B2B invoicing process — no coding required": "Créez votre propre processus de facturation B2B — sans code", "Manage orders down to the detail: split payments and send tailored payment links": "Gérez vos commandes dans le détail : paiements fractionnés et liens de paiement personnalisés", "Sync with our partners and automate your bookkeeping": "Synchronisez avec nos partenaires et automatisez votre comptabilité", "Boost credit card payments": "Boostez les paiements par carte de crédit", "Simplify the card payment process": "Simplifiez le processus de paiement par carte", "Enjoy a faster, simplified end-to-end payment flow": "Profitez d'un flux de paiement de bout en bout plus rapide et simplifié", "Verify and authenticate payment details directly in the checkout": "Vérifiez et authentifiez les données de paiement directement dans le checkout", "Display fields and required information dynamically": "Affichez dynamiquement les champs et les informations requises", "More than 18,000 European businesses already use our extensive toolkit to optimise their business processes.": "Plus de 18 000 entreprises européennes utilisent déjà notre boîte à outils complète pour optimiser leurs processus.", "Cooperation proposal": "Proposition de collaboration", "Cooperation Agreement": "Contrat de collaboration", "The parties to this Cooperation Agreement are": "Les parties au présent Contrat de collaboration sont", "and": "et", "This Cooperation Agreement concerns the provision by MultiSafepay to Merchant of the services (\"Services\") specified in this Agreement and in MultiSafepay's General Terms and Conditions.": "Le présent Contrat de collaboration porte sur la fourniture par MultiSafepay au Commerçant des services (« Services ») précisés dans le présent Contrat et dans les Conditions générales de MultiSafepay.", "Rates in this proposal are stated in Euro (€) and exclude VAT. Rates expressed as a percentage (%) are calculated on the total transaction amount. All rates are subject to acceptance, changes and errors.": "Les tarifs de cette proposition sont exprimés en euros (€) et hors TVA. Les tarifs exprimés en pourcentage (%) sont calculés sur le montant total de la transaction. Tous les tarifs sont sous réserve d'acceptation, de modifications et d'erreurs.", "Rates": "Tarifs", "Transaction fee": "Frais de transaction", "We charge this fee for every online transaction, on top of the rate per payment method.": "Nous facturons ces frais pour chaque transaction en ligne, en plus du tarif par méthode de paiement.", "We charge this fee for every online transaction. It is already included in the rates listed per payment method.": "Nous facturons ces frais pour chaque transaction en ligne. Ils sont déjà inclus dans les tarifs indiqués par méthode de paiement.", "current": "actuel", "new": "nouveau", "We charge this fee for every refund (credit) that is processed.": "Nous facturons ces frais pour chaque remboursement (crédit) traité.", "Payout (per batch)": "Versement (par lot)", "We charge this fee for every payout of your balance. You decide how often and on which days you want to be paid out automatically.": "Nous facturons ces frais pour chaque versement de votre solde. Vous choisissez la fréquence et les jours de vos versements automatiques.", "We charge this fee for every VIBAN transaction. It is added by default to the existing fees (SEPA Direct Debit, Bank transfer, Refunds).": "Nous facturons ces frais pour chaque transaction VIBAN. Ils s'ajoutent par défaut aux frais existants (prélèvement SEPA, virement bancaire, remboursements).", "Incidental costs": "Frais ponctuels", "Credit card retrieval": "Demande d'information carte de crédit", "We charge this fee when a consumer asks the credit card company questions about one of your transactions. A clear transaction description prevents this almost entirely.": "Nous facturons ces frais lorsqu'un consommateur interroge l'émetteur de sa carte au sujet de l'une de vos transactions. Une description claire de la transaction l'évite presque entièrement.", "Credit card chargeback": "Rétrofacturation carte de crédit", "We charge this fee when a consumer reclaims money through the credit card company. We investigate every chargeback and dispute it where possible.": "Nous facturons ces frais lorsqu'un consommateur réclame un remboursement via l'émetteur de sa carte. Nous examinons chaque rétrofacturation et la contestons si possible.", "We charge this fee when a direct debit is reversed up to 8 weeks after the transaction date.": "Nous facturons ces frais lorsqu'un prélèvement est annulé jusqu'à 8 semaines après la date de transaction.", "MOI case fee SEPA DD": "Frais de dossier MOI prélèvement SEPA", "We charge this fee when a direct debit is reversed more than 8 weeks after the transaction date.": "Nous facturons ces frais lorsqu'un prélèvement est annulé plus de 8 semaines après la date de transaction.", "Additional arrangements": "Accords complémentaires", "Rate overview ECOM transactions": "Aperçu des tarifs transactions ECOM", "Rates in this proposal are stated in Euro (€) and exclude VAT. The products and services below are made available by MultiSafepay to the partner to offer to its affiliates.": "Les tarifs de cette proposition sont exprimés en euros (€) et hors TVA. Les produits et services ci-dessous sont mis à disposition du partenaire par MultiSafepay afin qu'il les propose à ses affiliés.", "If the current number of transactions and the related transaction value are significantly below the estimated average, or if more than 10% of all transactions originate from outside the EU and/or are processed via business/company credit cards, MultiSafepay reserves the right to adjust these fees.": "Si le nombre actuel de transactions et la valeur correspondante sont nettement inférieurs à la moyenne estimée, ou si plus de 10 % des transactions proviennent de l'extérieur de l'UE et/ou sont traitées via des cartes de crédit professionnelles, MultiSafepay se réserve le droit d'ajuster ces frais.", "IC++ (Interchange++): in addition to the stated rate, the interchange and scheme fees of the card schemes are passed through at cost.": "IC++ (Interchange++) : en plus du tarif indiqué, les commissions d'interchange et les frais de réseau des schémas de cartes sont refacturés au coût réel.", "POS hardware quotation": "Devis matériel POS", "Quantity": "Quantité", "Rate ": "Tarif ", "Total one-off": "Total unique", "Monthly costs": "Coûts mensuels", "MONTHLY": "MENSUEL", "Rate per terminal": "Tarif par terminal", "* Only applicable to SmartPOS devices<br>** Applicable to both SmartPOS and CTAP devices. The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.": "* Uniquement applicable aux appareils SmartPOS<br>** Applicable aux appareils SmartPOS et CTAP. Les frais de connexion ne sont facturés que lorsqu'un terminal est lié à un compte MultiSafepay, et non pour une flotte inactive.", "Rate": "Tarif", "Rate overview POS transactions": "Aperçu des tarifs transactions POS", "Default rate": "Tarif standard", "Page: ": "Page : ", "Date and place": "Date et lieu", "Company/trade name": "Raison sociale / nom commercial", "(as registered with the Chamber of Commerce)": "(tel qu'enregistré au registre du commerce)", "Chamber of Commerce number:": "Numéro d'immatriculation :", "Legal form:": "Forme juridique :", "Contact details": "Coordonnées", "First and last name:": "Prénom et nom :", "Phone number:": "Numéro de téléphone :", "Email address:": "Adresse e-mail :", "Signature of authorised signatory": "Signature du signataire autorisé"};
+function trFr(en,fr){ return fr!==undefined ? fr : (FR[en]!==undefined ? FR[en] : en); }
+function LL(lg,nl,en,fr){ return lg==='fr' ? trFr(en,fr) : lg==='en' ? en : nl; }
+function L(nl,en,fr){ return LL(curLang(),nl,en,fr); }
 function POA(){ return L('Prijs op aanvraag','Price on request'); }
 function NVT(){ return L('n.v.t','n/a'); }
-const RX_POA=/aanvraag|on request/i;
-const RX_PH=/n\.v\.t|n\/a|aanvraag|on request/i;
+const RX_POA=/aanvraag|on request|sur demande/i;
+const RX_PH=/n\.v\.t|n\/a|aanvraag|on request|sur demande/i;
 const CAT_LABELS={
-  'CREDITCARDS':{nl:'CREDITCARDS',en:'CREDIT CARDS'},
-  'DEBIT CARDS':{nl:'DEBIT CARDS',en:'DEBIT CARDS'},
-  'ONLINE BANKING':{nl:'ONLINE BANKING',en:'ONLINE BANKING'},
-  'BANKOVERBOEKING & SEPA INCASSO':{nl:'BANKOVERBOEKING & SEPA INCASSO',en:'BANK TRANSFER & SEPA DIRECT DEBIT'},
-  'ACHTERAF BETALEN':{nl:'ACHTERAF BETALEN',en:'BUY NOW, PAY LATER'},
-  'WALLET':{nl:'WALLET',en:'WALLETS'},
-  'GIFTCARDS':{nl:'GIFTCARDS',en:'GIFT CARDS'}
+  'CREDITCARDS':{nl:'CREDITCARDS',en:'CREDIT CARDS',fr:'CARTES DE CRÉDIT'},
+  'DEBIT CARDS':{nl:'DEBIT CARDS',en:'DEBIT CARDS',fr:'CARTES DE DÉBIT'},
+  'ONLINE BANKING':{nl:'ONLINE BANKING',en:'ONLINE BANKING',fr:'BANQUE EN LIGNE'},
+  'BANKOVERBOEKING & SEPA INCASSO':{nl:'BANKOVERBOEKING & SEPA INCASSO',en:'BANK TRANSFER & SEPA DIRECT DEBIT',fr:'VIREMENT BANCAIRE & PRÉLÈVEMENT SEPA'},
+  'ACHTERAF BETALEN':{nl:'ACHTERAF BETALEN',en:'BUY NOW, PAY LATER',fr:'ACHETER MAINTENANT, PAYER PLUS TARD'},
+  'WALLET':{nl:'WALLET',en:'WALLETS',fr:'PORTEFEUILLES'},
+  'GIFTCARDS':{nl:'GIFTCARDS',en:'GIFT CARDS',fr:'CARTES CADEAUX'}
 };
-function catLabel(cat){ const c=CAT_LABELS[cat]; return c? (curLang()==='en'?c.en:c.nl) : cat; }
+function catLabel(cat){ const c=CAT_LABELS[cat]; return c? (c[curLang()]||c.nl) : cat; }
 
 /* ---------- default row sets ---------- */
 function baseRows(lang){
- const en=(lang||'nl')==='en';
- const poa=en?'Price on request':'Prijs op aanvraag';
- const P=(nl,e)=>en?e:nl;
+ const lg=lang||'nl';
+ const poa=LL(lg,'Prijs op aanvraag','Price on request');
+ const P=(nl,e,f)=>LL(lg,nl,e,f);
  return [
  {cat:'CREDITCARDS', key:'mastercard', name:'Mastercard', price:'1,20 %', on:true, m:'b'},
  {cat:'CREDITCARDS', key:'visa', name:'Visa', price:'1,20 %', on:true, m:'b'},
@@ -412,10 +427,66 @@ function baseRows(lang){
  {cat:'GIFTCARDS', key:'giftcards', name:P('Diverse, o.a. Fashioncheque, Intersolve.','Various, incl. Fashioncheque, Intersolve.'), price:P('Giftcard kosten','Gift card fees'), on:false},
 ];}
 
+function POS_SEMI(){ return [
+  {k:'visa',name:'Visa Credit (Consumer EEA)',val:'n.v.t',m:'s'},{k:'visa',name:'Visa Credit (Commercial EEA)',val:'n.v.t',m:'s',x:1},{k:'visa',name:'Visa Credit (Consumer & Commercial non-EEA)',val:'n.v.t',m:'s',x:1},
+  {k:'mastercard',name:'Mastercard Credit (Consumer EEA)',val:'n.v.t',m:'s'},{k:'mastercard',name:'Mastercard Credit (Commercial EEA)',val:'n.v.t',m:'s',x:1},{k:'mastercard',name:'Mastercard Credit (Consumer & Commercial non-EEA)',val:'n.v.t',m:'s',x:1}]; }
+/* card rows that share one rate: brand rows, or consumer-EEA rows in semi-blended */
+function posLinkOk(key,r){ return icPosOk(key,r) && rowVisible(r) && !r.x; }
+/* credit rows in display order: semi rows (appended for old saves) before Amex */
+function posCreditOrder(list){ const idx=list.map((_,i)=>i); return idx.filter(i=>list[i].k!=='amex').concat(idx.filter(i=>list[i].k==='amex')); }
+/* POS terminal order form (existing Sunmi partners): model + accessories, quantities only */
+const ORDER_MODELS=[
+  {k:'p2smartpad',name:'P2 Smartpad',acc:['Rotatable mount','Kiosk Mount']},
+  {k:'p2pro',name:'P2 Pro',na:true,acc:['ChargeBase']},
+  {k:'p2lite',name:'P2 Lite SE HD',acc:['Chargebase Single','Chargebase 4 Slots','Protective casing']},
+  {k:'p2se',name:'P2 SE',acc:['Charge Base','Chargebase Wifi']},
+  {k:'p3mix',name:'P3 Mix',acc:['P3 Mix Dockingstation']},
+  {k:'p3h',name:'P3H',acc:[]},
+  {k:'p3kh',name:'P3KH',acc:[]},
+  {k:'p3air',name:'P3 Air',acc:['Chargebase Single','Chargebase 4 slot','Tempered glass','Hand Strap']}
+];
+function orderState(){ if(!S.order) S.order={partner:'',reseller:'',address:'',q:{}}; if(!S.order.q) S.order.q={}; return S.order; }
+function renderOrderSidebar(sb){
+  const O=orderState();
+  const qi=(k,l,dis)=>`<div class="qrow"><span class="qname">${esc(l)}</span><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-oq="${k}" value="${+(O.q[k]||0)||''}" ${dis?'disabled':''}></div>`;
+  let h=`<h3>Gegevens</h3>
+    <div class="fld"><label>Partnernaam + accountnr</label><input data-of="partner" value="${esc(O.partner)}"></div>
+    <div class="fld"><label>Reseller van partner + accountnr</label><input data-of="reseller" value="${esc(O.reseller)}"></div>
+    <div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div>
+    <div class="hint">Leeg verzendadres = opgeslagen adres in MyParcel.</div>
+    <h3>Bestelling</h3>`;
+  ORDER_MODELS.forEach(m=>{
+    h+=qi(m.k, m.name+(m.na?' (N/A)':''), m.na);
+    m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j, '\u2003'+a, false); });
+  });
+  h+=`<div class="hint">Vul per model en accessoire het aantal in. Het formulier bevat geen prijzen.</div>`;
+  sb.innerHTML=h;
+  sb.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{ O[el.dataset.of]=el.value; renderPreview(); }));
+  sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ const n=Math.max(0,parseInt(el.value)||0); if(n) O.q[el.dataset.oq]=n; else delete O.q[el.dataset.oq]; renderPreview(); }));
+}
+function pgOrder(){
+  const O=orderState(), q=k=>{ const n=+(O.q[k]||0); return n>0?String(n):''; };
+  const rows=ORDER_MODELS.map(m=>{
+    const acc=m.acc.length?m.acc.map((a,j)=>`<div class="oacc"><span>${esc(a)}</span><b>${q(m.k+'.'+j)}</b></div>`).join(''):'<div class="oacc"><span>-</span><b></b></div>';
+    return `<tr${m.na?' class="na"':''}><td class="om">${m.na?`<s>${esc(m.name)}</s>`:esc(m.name)}</td><td class="oq">${m.na?'N/A':q(m.k)}</td><td colspan="2" class="oa">${acc}</td></tr>`;
+  }).join('');
+  const fld=(l,v)=>`<div class="ofld"><div class="ol">${l}</div><div class="ov">${esc(v||'')}</div></div>`;
+  return `<div class="page orderpage"><div class="pad">
+    ${logoBlock()}
+    <h2 class="sec" contenteditable>POS Terminal Order</h2>
+    ${fld(L('Partnernaam + accountnr','Partner name + account no.','Nom du partenaire + n° de compte'),O.partner)}
+    ${fld(L('Reseller van partner + accountnr','Reseller of partner + account no.','Revendeur du partenaire + n° de compte'),O.reseller)}
+    ${fld(L('Verzendadres','Ship to address','Adresse de livraison'),O.address)}
+    <p class="onote" contenteditable>${L('Als het adresveld leeg is, wordt de bestelling verzonden naar het opgeslagen adres in MyParcel.','If the address field is empty, the order will be sent to the saved address in MyParcel.','Si le champ adresse est vide, la commande sera envoyée à l\'adresse enregistrée dans MyParcel.')}</p>
+    <table class="otable"><thead><tr><th>${L('Model','Model','Modèle')}</th><th>${L('Aantal','Quantity')}</th><th>${L('Accessoires','Accessories','Accessoires')}</th><th class="oqh">${L('Aantal','Quantity')}</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="pfoot"><span>POS Terminal Order</span><span class="pn"></span></div>
+  </div></div>`;
+}
 function posDefaults(lang){
-  const en=(lang||'nl')==='en';
-  const P=(nl,e)=>en?e:nl;
-  const na=en?'n/a':'n.v.t';
+  const lg=lang||'nl';
+  const P=(nl,e,f)=>LL(lg,nl,e,f);
+  const na=LL(lg,'n.v.t','n/a');
   return {
       hw:[{name:'P2 Smartpad',def:'\u20ac 349,-',nieuw:false,on:true},{name:'P2 Lite SE',def:'\u20ac 299,-',nieuw:false,on:false},{name:'P3 H',def:'\u20ac 349,-',nieuw:true,on:false},{name:'P3 KH',def:'\u20ac 329,-',nieuw:true,on:false},{name:'P3 Air',def:'\u20ac 399,-',nieuw:true,on:true},{name:'P3 Mix + Docker',def:'\u20ac 749,-',nieuw:false,on:true}],
       mo:[{name:'Service fee*',val:'\u20ac 6,95'},{name:P('Connection fee per actieve device per maand**','Connection fee per active device per month**'),val:'\u20ac 2,95'}],
@@ -426,19 +497,18 @@ function posDefaults(lang){
              {fl:'FR',name:P('Frankrijk (merchant in FR)','France (merchant in FR)'),val:'\u20ac 0,05 + 0,80 %',on:false},
              {fl:'LU',name:P('Luxemburg (merchant in LU)','Luxembourg (merchant in LU)'),val:'\u20ac 0,05 + 0,80 %',on:false}],
       nondom:[{k:'visa',name:'Visa Debit',val:na},{k:'mastercard',name:'Mastercard Debit',val:na}],
-      credit:[{k:'visa',name:'Visa Credit',val:na},{k:'mastercard',name:'Mastercard Credit',val:na},{k:'amex',name:'American Express',val:na}]
+      credit:[{k:'visa',name:'Visa Credit',val:na,m:'b'},{k:'mastercard',name:'Mastercard Credit',val:na,m:'b'},{k:'amex',name:'American Express',val:na}].concat(POS_SEMI().map(r=>({...r,val:na})))
   };
 }
 
 function defaultState(dt, lang){
   const lg = lang || curLang();
-  const en = lg==='en';
-  const today = new Date().toLocaleDateString(en?'en-GB':'nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const today = new Date().toLocaleDateString({en:'en-GB',fr:'fr-FR'}[lg]||'nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'});
   return {
     lang: lg,
     docType: dt||'merchant',
     fields:{
-      bedrijf:en?'[Company name]':'[Bedrijfsnaam]', datum:today, geldig:'', periode:en?'24 months':'24 maanden', auteur:(window.__MSP_NAME||''),
+      bedrijf:LL(lg,'[Bedrijfsnaam]','[Company name]','[Nom de la société]'), datum:today, geldig:'', periode:LL(lg,'24 maanden','24 months','24 mois'), auteur:(window.__MSP_NAME||''),
       txkosten:'€ 0,10', refund:'€ 0,19', payout:'€ 0,50', viban:'€ 0,02',
       retrieval:'€ 5,00', chargeback:'€ 25,00', reversal:'€ 1,00', moi:'€ 60,00',
       notes:''
@@ -457,7 +527,7 @@ function defaultState(dt, lang){
     stfLabels: null,    // custom column headers, null = default
     stf: {},            // staffel cell values: 'e.<row>.<n>' (ECOM), 'p.<list>.<row>.<n>' (POS)
     vergelijk: false,   // merchant: toon kolom met huidige tarieven
-    vergelijkLabel: en?'Current rate':'Huidig tarief',
+    vergelijkLabel: LL(lg,'Huidig tarief','Current rate'),
     oud: {},            // row index -> huidig tarief
     poskorting: 0,
     qty: {},         // device index -> aantal (POS only)
@@ -470,18 +540,25 @@ let S = defaultState('merchant');
 /* ---------- copy blocks ---------- */
 const COPY = {
  coverTitle:{
+  fr:{merchant:'Paiements omnicanaux de A à Z', partner:'Contrat de partenariat'},
   nl:{merchant:'Omnichannel betalingen van A tot Z', partner:'Partner overeenkomst'},
   en:{merchant:'Omnichannel payments from A to Z', partner:'Partner agreement'}
  },
  coverSub1:{
+  fr:{merchant:'Augmentez votre chiffre d\'affaires grâce à des solutions de paiement intelligentes et de haute qualité', partner:'Profitez des meilleures solutions de paiement'},
   nl:{merchant:'Verhoog uw omzet met slimme, hoogwaardige betaaloplossingen', partner:'Maak gebruik van de beste betaaloplossingen'},
   en:{merchant:'Grow your revenue with smart, high-quality payment solutions', partner:'Take advantage of the best payment solutions'}
  },
  coverSub2:{
+  fr:{merchant:'Acquéreur et processeur de toutes les grandes cartes de crédit', partner:'Acquéreur et processeur de toutes les grandes cartes de crédit et de Bancontact'},
   nl:{merchant:'Acquirer en processor van de bekende creditcards', partner:'Acquirer en processor voor alle bekende creditcards en Bancontact'},
   en:{merchant:'Acquirer and processor of all major credit cards', partner:'Acquirer and processor for all major credit cards and Bancontact'}
  },
  acqBody:{
+  fr:{
+   merchant:'Nous gérons l\'ensemble du flux de paiement par carte de crédit entre le consommateur et votre boutique en ligne. L\'absence d\'intermédiaires garantit un service et des versements plus rapides. En cas de panne à l\'échelle du marché, nous vous remettons en ligne plus rapidement.',
+   partner:'Nous gérons l\'ensemble du flux de paiement par carte de crédit entre le consommateur et le commerçant. L\'absence d\'intermédiaires garantit un service et des versements plus rapides. En cas de panne à l\'échelle du marché, vos clients chez MultiSafepay sont remis en ligne plus rapidement.'
+  },
   nl:{
    merchant:'Wij beheren de gehele betaalstroom voor creditcards tussen consument en webwinkel. Het verwijderen van derde partijen zorgt voor een snellere service en uitbetaling. Mochten er marktbrede downtimes zijn, krijgen wij u sneller weer online.',
    partner:'Wij beheren de gehele betaalstroom voor creditcards tussen consument en merchant. Het verwijderen van derde partijen zorgt voor een snellere service en uitbetaling. Mochten er marktbrede downtimes zijn, zijn uw klanten bij MultiSafepay sneller weer online.'
@@ -492,19 +569,22 @@ const COPY = {
   }
  },
  finTitle:{
+  fr:{merchant:'Proposition financière', partner:'Proposition financière (tarifs d\'achat)'},
   nl:{merchant:'Financieel voorstel', partner:'Financieel voorstel (inkoop)'},
   en:{merchant:'Financial proposal', partner:'Financial proposal (buy rates)'}
  },
  footerLabel:{
+  fr:{merchant:'Proposition de collaboration', partner:'Proposition de collaboration'},
   nl:{merchant:'Samenwerkingsvoorstel', partner:'Samenwerkingsvoorstel'},
   en:{merchant:'Partnership proposal', partner:'Partnership proposal'}
  }
 };
-function copyOf(key){ const c=COPY[key]; const lg=(S.lang==='en'&&c.en)?'en':'nl'; return c[lg][S.docType] || c['nl'][S.docType]; }
+function copyOf(key){ const c=COPY[key]; const lg=(c[S.lang]?S.lang:'nl'); return c[lg][S.docType] || c['nl'][S.docType] || c[lg].merchant; }
 
 /* ---------- render sidebar ---------- */
 function renderSidebar(){
   const sb=document.getElementById('sidebar');
+  if(S.docType==='order'){ renderOrderSidebar(sb); return; }
   const F=S.fields, isP=S.docType==='partner';
   let h=`<h3>Gegevens</h3>
     <div class="fld"><label>${isP?'Partner':'Merchant'} (bedrijfsnaam)</label><input data-f="bedrijf" value="${esc(F.bedrijf)}"></div>
@@ -680,7 +760,7 @@ function pgBenefits(){
     <h2 class="sec">${L('Verbeter uw business met MultiSafepay','Improve your business with MultiSafepay')}</h2>
     <div class="twocol">
       <div class="benefit" contenteditable><h4>${L('Optimaliseer uw conversie','Optimise your conversion')}</h4><div class="tag">${L('Lever een frictieloze betaalervaring','Deliver a frictionless payment experience')}</div><ul>
-        <li>${L('Win verloren omzet terug met Second Chance e-mails','Win back lost revenue with Second Chance emails')}</li><li>${L('Integreer betaalmethoden direct in '+(isP?'de checkout van uw klanten':'uw checkout'),'Integrate payment methods directly into '+(isP?"your clients' checkout":'your checkout'))}</li><li>${L('Onthoud en versleutel data voor razendsnelle herhaalaankopen','Store and encrypt data for lightning-fast repeat purchases')}</li><li>${L('Optimaliseer de betaalervaring voor mobile devices','Optimise the payment experience for mobile devices')}</li></ul></div>
+        <li>${L('Win verloren omzet terug met Second Chance e-mails','Win back lost revenue with Second Chance emails')}</li><li>${L('Integreer betaalmethoden direct in '+(isP?'de checkout van uw klanten':'uw checkout'),'Integrate payment methods directly into '+(isP?"your clients' checkout":'your checkout'),'Intégrez les méthodes de paiement directement dans '+(isP?'le checkout de vos clients':'votre checkout'))}</li><li>${L('Onthoud en versleutel data voor razendsnelle herhaalaankopen','Store and encrypt data for lightning-fast repeat purchases')}</li><li>${L('Optimaliseer de betaalervaring voor mobile devices','Optimise the payment experience for mobile devices')}</li></ul></div>
       <div class="benefit" contenteditable><h4>${L('Verkoop internationaal','Sell internationally')}</h4><div class="tag">${L('Breid gemakkelijk uit naar het buitenland','Expand abroad with ease')}</div><ul>
         <li>${L('Bied de juiste betaalmethoden voor de juiste markt aan','Offer the right payment methods for the right market')}</li><li>${L('Accepteer en verwerk tot wel 12 valuta','Accept and process up to 12 currencies')}</li><li>${L("Toon betaalpagina's in de juiste taal",'Show payment pages in the right language')}</li></ul></div>
       <div class="benefit" contenteditable><h4>${L('Stroomlijn facturatie en boekhouding','Streamline invoicing and accounting')}</h4><div class="tag">${L('Houd de administratie overzichtelijk','Keep your administration clear')}</div><ul>
@@ -832,9 +912,78 @@ const LEGAL_PARTNER_EN = `
 <h4>Article 7: Governing law</h4>
 <p>This agreement is governed by Dutch law. Any disputes shall, wherever possible, be resolved by mutual consultation and, if the dispute persists, submitted to the competent court in the defendant's place of residence or establishment.</p>`;
 
+const LEGAL_MERCHANT_FR = `
+<h4>Les soussignés :</h4>
+<ol>
+<li>La société à responsabilité limitée MultiSafepay B.V., dont le siège est établi à Amsterdam, ci-après dénommée MultiSafepay, valablement représentée à cet effet par Olaf Wouter Geurs ; et</li>
+<li>La Stichting inzake MultiSafepay Internet Betalingen, dont le siège est établi à Amsterdam, ci-après dénommée la Fondation, valablement représentée à cet effet par Niels Alexander Geurs ; et</li>
+<li>L'exploitant de l'entreprise, ci-après dénommé le Commerçant.</li>
+</ol>
+<h4>Considérant que :</h4>
+<p>A. MultiSafepay propose des méthodes de paiement et que le Commerçant souhaite utiliser ces méthodes de paiement. B. La Fondation reçoit les paiements des clients du Commerçant et transfère ces fonds appartenant au Commerçant sur le compte bancaire du Commerçant. C. Les parties souhaitent consigner leurs accords par écrit dans un Contrat. D. Le Commerçant a reçu et lu les Conditions générales, les autres Contrats et les tarifs de MultiSafepay, et en accepte le contenu.</p>
+<h4>Conviennent de ce qui suit :</h4>
+<ol>
+<li>Le Commerçant accepte expressément que les versements (garantis) par la Banque acquéreuse des fonds issus des transactions soient effectués à la Fondation.</li>
+<li>MultiSafepay crédite les fonds directement sur le compte de paiement MultiSafepay du Commerçant. MultiSafepay prélève les frais (de transaction) directement sur le compte de paiement MultiSafepay du Commerçant.</li>
+<li>Le Commerçant peut à tout moment donner instruction de transférer des fonds de son compte de paiement MultiSafepay vers son compte bancaire professionnel.</li>
+<li>Sur instruction du Commerçant, la Fondation transfère les fonds sur le compte bancaire du Commerçant au plus tard quelques jours ouvrables après avoir reçu les fonds de la Banque acquéreuse.</li>
+<li>Le Commerçant est conscient des risques (de fraude) liés à l'utilisation des méthodes de paiement proposées par MultiSafepay. MultiSafepay s'efforce de limiter ces risques pour le Commerçant, mais n'est pas responsable si ces risques se réalisent néanmoins.</li>
+<li>Le Contrat entre MultiSafepay et le Commerçant est conclu pour une durée indéterminée, à compter de la date de signature. Dans le cas d'un contrat à durée déterminée, MultiSafepay peut établir de nouvelles conditions contractuelles à l'expiration de cette période, en remplacement des conditions actuelles du Contrat de collaboration.</li>
+<li>Les Conditions générales et les éventuels Contrats complémentaires s'appliquent au présent Contrat de collaboration : <a href="https://www.multisafepay.com/terms-conditions" target="_blank" rel="noopener">https://www.multisafepay.com/terms-conditions</a>.</li>
+<li>Le présent Contrat de collaboration remplace toutes les négociations, engagements et correspondances antérieurs.</li>
+<li>Les Conditions générales et les tarifs de MultiSafepay s'appliquent au présent contrat. Le Commerçant déclare avoir reçu un exemplaire de ces Conditions générales avant et lors de la conclusion du présent contrat, les avoir lues et accepter leur applicabilité au présent contrat ainsi que leur contenu.</li>
+</ol>`;
+
+const LEGAL_PARTNER_FR = `
+<h4>Considérant que :</h4>
+<ul>
+<li>Le Partenaire fournit à ses clients une application (standard et/ou développée spécifiquement) leur permettant de vendre des produits et/ou des services en ligne.</li>
+<li>Le Partenaire souhaite connecter la plateforme de paiement MultiSafepay à cette application pour un ou plusieurs de ses clients.</li>
+<li>MultiSafepay B.V. (« MultiSafepay ») est disposée à verser au Partenaire une commission sur les transactions de chacun des clients du Partenaire qui commence à utiliser la plateforme de paiement MultiSafepay.</li>
+<li>Le Partenaire s'engage à assurer une intégration professionnelle entre MultiSafepay et le client.</li>
+<li>Les deux parties se sont accordées sur les conditions et les modalités de mise en œuvre de ce qui précède et souhaitent consigner cet accord par écrit.</li>
+<li>Les Conditions générales et les éventuels Contrats complémentaires s'appliquent au présent Contrat de collaboration : <a href="https://www.multisafepay.com/terms-conditions" target="_blank" rel="noopener">https://www.multisafepay.com/terms-conditions</a>.</li>
+</ul>
+<h4>Article 1 : Rémunération et paiement</h4>
+<ol>
+<li>La rémunération du Partenaire résulte d'une structure d'achat/vente dans laquelle une commission est constituée sur la base d'un tarif d'achat et d'un tarif de vente.</li>
+<li>Le tarif d'achat figure dans la Proposition financière du présent document.</li>
+<li>Le tarif de vente est fixé et géré par le Partenaire.</li>
+<li>Un décompte est établi chaque mois, après quoi un montant de commission est versé.</li>
+</ol>
+<h4>Article 2 : Obligations du Partenaire</h4>
+<ul class="clauses">
+<li>2.1 Le Partenaire doit se familiariser au préalable avec les fonctionnalités de la plateforme de paiement MultiSafepay.</li>
+<li>2.2 Le Partenaire veille à l'installation professionnelle de l'intégration entre MultiSafepay et le client potentiel.</li>
+<li>2.3 Le Partenaire peut utiliser le nom et/ou le logo de MultiSafepay mis à disposition sur le site web dans ses communications avec des tiers, à condition que cela ne nuise pas à la réputation et/ou à l'image de MultiSafepay.</li>
+<li>2.4 Le Partenaire et MultiSafepay se concertent au moins une fois par an afin de renforcer leur collaboration.</li>
+<li>2.5 Le Partenaire propose MultiSafepay comme PSP par défaut et le mentionne sur son site web et, le cas échéant, dans d'autres supports de communication présentant ses partenariats.</li>
+</ul>
+<h4>Article 3 : Droits et obligations de MultiSafepay</h4>
+<ul class="clauses">
+<li>3.1 MultiSafepay fournit des manuels appropriés et à jour permettant au Partenaire de réaliser correctement l'intégration.</li>
+<li>3.2 MultiSafepay met à la disposition du Partenaire un compte de test permettant des tests approfondis pour une durée indéterminée ainsi qu'un accès à l'environnement de transactions MultiSafepay.</li>
+<li>3.3 Le Partenaire a accès à tout moment à l'environnement de transactions afin d'être informé des versements effectués.</li>
+<li>3.4 Un nouveau client apporté par le Partenaire peut à tout moment faire appel au support technique de MultiSafepay via techsupport@multisafepay.com ou par téléphone pendant les heures de bureau au 020 8500 500.</li>
+<li>3.5 MultiSafepay est responsable de l'acceptation des clients et peut à tout moment, sans motivation, refuser un client apporté par le Partenaire ou mettre fin à la relation avec un client existant.</li>
+</ul>
+<h4>Article 4 : Durée du contrat</h4>
+<ul class="clauses">
+<li>4.1 La durée du contrat est de 24 mois et fera l'objet d'une évaluation par les parties à son expiration.</li>
+<li>4.2 Chacune des parties peut valablement résilier le contrat à tout moment, moyennant un préavis d'un mois.</li>
+<li>4.3 MultiSafepay comme le Partenaire peuvent également résilier le contrat avec effet immédiat, sans motivation ni préavis, en cas de manquements contractuels graves du Partenaire ou de MultiSafepay.</li>
+<li>4.4 À la résiliation du contrat, les obligations de versement de MultiSafepay et du Partenaire prennent fin si la résiliation est fondée sur l'article 4.3.</li>
+</ul>
+<h4>Article 5 : Confidentialité</h4>
+<p>Chaque partie s'engage, pendant la durée du présent contrat et pendant un an après sa résiliation, à garder confidentielles toutes les informations de nature confidentielle obtenues dans le cadre du présent contrat. Chaque partie prend toutes les mesures nécessaires pour garantir la confidentialité de ces informations.</p>
+<h4>Article 6 : Droits de propriété intellectuelle</h4>
+<p>Les parties conservent les droits de propriété intellectuelle qu'elles détenaient avant le présent Contrat. MultiSafepay détient et conserve tous les droits de propriété et de propriété intellectuelle sur la plateforme de paiement, les plugins, la documentation, les systèmes, les plateformes, le nom et le logo.</p>
+<h4>Article 7 : Droit applicable</h4>
+<p>Le présent contrat est régi par le droit néerlandais. Les éventuels litiges seront, dans la mesure du possible, réglés à l'amiable et, si le litige persiste, soumis au tribunal compétent du lieu de résidence ou d'établissement du défendeur.</p>`;
+
 function agreementText(docType, lang){
-  if(docType==='partner') return lang==='en'?LEGAL_PARTNER_EN:LEGAL_PARTNER;
-  return lang==='en'?LEGAL_MERCHANT_EN:LEGAL_MERCHANT;
+  if(docType==='partner') return lang==='fr'?LEGAL_PARTNER_FR:lang==='en'?LEGAL_PARTNER_EN:LEGAL_PARTNER;
+  return lang==='fr'?LEGAL_MERCHANT_FR:lang==='en'?LEGAL_MERCHANT_EN:LEGAL_MERCHANT;
 }
 
 function pgAgreement(){
@@ -881,7 +1030,7 @@ function pgFinancieel(){
 
 /* ---------- staffel (partner): two extra rate columns next to the base rate ---------- */
 function stfOn(){ return S.docType==='partner' && !!S.staffel; }
-function stfLabel(n){ const a=S.stfLabels; return (a && a[n]) ? a[n] : L('Staffel '+(n+1),'Tier '+(n+1)); }
+function stfLabel(n){ const a=S.stfLabels; return (a && a[n]) ? a[n] : L('Staffel '+(n+1),'Tier '+(n+1),'Palier '+(n+1)); }
 function stfDisp(k, eligible){ const v=(S.stf&&S.stf[k])||''; return v ? icSfx(v, eligible) : '\u2014'; }
 function stfCell(k, eligible, cls){
   const v=(S.stf&&S.stf[k])||'';
@@ -905,7 +1054,7 @@ function pgTabel(){
   const cols = cmp?4:(stf?2+stfCount():3);
   const theadHtml=`<thead class="thead"><tr><td></td><td></td>`+
     (cmp?`<td class="oldh" contenteditable data-cmplabel>${esc(S.vergelijkLabel||L('Huidig tarief','Current rate'))}</td>`:'')+
-    (stf ? stfHead('td','stfh') : `<td>${L(isP?'INKOOPTARIEF PER<br>BETAALMETHODE':'TARIEF PER<br>BETAALMETHODE', isP?'BUY RATE PER<br>PAYMENT METHOD':'RATE PER<br>PAYMENT METHOD')}</td>`)+`</tr></thead>`;
+    (stf ? stfHead('td','stfh') : `<td>${L(isP?'INKOOPTARIEF PER<br>BETAALMETHODE':'TARIEF PER<br>BETAALMETHODE', isP?'BUY RATE PER<br>PAYMENT METHOD':'RATE PER<br>PAYMENT METHOD', isP?'TARIF D\'ACHAT PAR<br>MÉTHODE DE PAIEMENT':'TARIF PAR<br>MÉTHODE DE PAIEMENT')}</td>`)+`</tr></thead>`;
   let bodies='';
   for(const g of cats){
     let b=`<tr class="cat"><td colspan="${cols}">${catLabel(g.cat)}</td></tr>`;
@@ -1050,12 +1199,12 @@ const CARD_GRP=['mastercard','visa','mastercardEEA','visaEEA','maestro','cartesb
 function cardRealVal(v){ v=icStrip(v).trim(); return (v && !RX_POA.test(v) && !RX_PH.test(v)) ? v : ''; }
 function linkedRate(side){
   if(side!=='pos') for(const x of S.rows){ if(rowVisible(x) && CARD_GRP.includes(x.key)){ const v=cardRealVal(x.price); if(v) return v; } }
-  if(side!=='ecom') for(const list of ['nondom','credit']) for(const r of (S.pos&&S.pos[list])||[]){ if(icPosOk(list,r)){ const v=cardRealVal(r.val); if(v) return v; } }
+  if(side!=='ecom') for(const list of ['nondom','credit']) for(const r of (S.pos&&S.pos[list])||[]){ if(posLinkOk(list,r)){ const v=cardRealVal(r.val); if(v) return v; } }
   return '';
 }
 function posCardsSet(val, skip){
   ['nondom','credit'].forEach(list=>S.pos[list].forEach((r,j)=>{
-    if(!icPosOk(list,r) || (skip && skip[0]===list && skip[1]===j)) return;
+    if(!posLinkOk(list,r) || (skip && skip[0]===list && skip[1]===j)) return;
     r.val=val;
     const oEl=document.querySelector(`#preview [data-pos="${list}.${j}.val"]`);
     if(oEl && oEl!==document.activeElement){ oEl.textContent=icSfx(val, true); oEl.classList.toggle('poa', RX_PH.test(val)); }
@@ -1066,7 +1215,7 @@ function posSync(path, val){
   if(!m) return;
   val=icStrip(val);
   const from=m[1], i=+m[2], row=S.pos[from][i];
-  if(!row || !icPosOk(from,row)) return;
+  if(!row || !posLinkOk(from,row)) return;
   posCardsSet(val,[from,i]);
 }
 function euroFmt(v,dec){
@@ -1111,14 +1260,14 @@ function pgPosOnly(){
   return `<div class="page pospage"><div class="pad">
     ${logoBlock()}
     <h2 class="sec" style="margin-bottom:2.5mm" contenteditable>${L('Offerte POS hardware','POS hardware quotation')}</h2>
-    <p class="lead" style="margin-bottom:3mm" contenteditable>${L('Tarieven in deze offerte worden vermeld in Euro (\u20ac) en zijn exclusief BTW. Onderstaande producten en diensten worden door MultiSafepay beschikbaar gesteld aan '+bedrijf+'.','Rates in this quotation are stated in Euro (\u20ac) and exclude VAT. The products and services below are made available by MultiSafepay to '+bedrijf+'.')}</p>
+    <p class="lead" style="margin-bottom:3mm" contenteditable>${L('Tarieven in deze offerte worden vermeld in Euro (\u20ac) en zijn exclusief BTW. Onderstaande producten en diensten worden door MultiSafepay beschikbaar gesteld aan '+bedrijf+'.','Rates in this quotation are stated in Euro (\u20ac) and exclude VAT. The products and services below are made available by MultiSafepay to '+bedrijf+'.','Les tarifs de ce devis sont exprimés en euros (\u20ac) et hors TVA. Les produits et services ci-dessous sont mis à disposition de '+bedrijf+' par MultiSafepay.')}</p>
     <h3 class="posh" style="margin-top:0" contenteditable>POS Hardware</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead('HARDWARE',L('Aantal','Quantity'),L('Tarief ','Rate ')+bedrijf)}
       ${hw}
       <tr class="tot"><td colspan="2"></td><td class="pr2 lbl">${L('Totaal eenmalig','Total one-off')}</td><td class="pr2 val">${money(TOT.one)}</td></tr>
     </tbody></table>
-    ${k>0?`<div class="posnote" style="color:#4A555E" contenteditable>${L('Alle hardwaretarieven zijn inclusief '+String(k).replace('.',',')+'% korting op het defaulttarief.','All hardware rates include a '+String(k).replace('.',',')+'% discount on the default rate.')}</div>`:''}
+    ${k>0?`<div class="posnote" style="color:#4A555E" contenteditable>${L('Alle hardwaretarieven zijn inclusief '+String(k).replace('.',',')+'% korting op het defaulttarief.','All hardware rates include a '+String(k).replace('.',',')+'% discount on the default rate.','Tous les tarifs matériels incluent une remise de '+String(k).replace('.',',')+' % sur le tarif standard.')}</div>`:''}
     <h3 class="posh" contenteditable>${L('Maandelijkse kosten','Monthly costs')}</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief per terminal','Rate per terminal'))}
@@ -1152,11 +1301,11 @@ function pgPos(){
         `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="ttp.${i}.val">${esc(r.val)}</td></tr>`;
   });
   const stf=stfOn();
-  const payRows=(list,key,icon)=>list.map((r,i)=> r.on===false ? '' :
+  const payRows=(list,key,icon)=>(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).map(i=>{ const r=list[i]; return (r.on===false || !rowVisible(r)) ? '' :
     `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
     (stf?'':`<td class="pr2"></td>`)+
     `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="${key}.${i}.val">${esc(icSfx(r.val, icPosOk(key,r)))}</td>`+
-    (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`).join('');
+    (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`; }).join('');
   const payTable=(label,list,key,icon)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
       ${stf?`<tr class="phead"><td colspan="2" contenteditable>${label}</td>${stfHead('td','vh')}</tr>`:posHead(label,'',L('Tarief','Rate'))}
       ${payRows(list,key,icon)}
@@ -1194,7 +1343,7 @@ function pgSig(){
   const isP=S.docType==='partner';
   return `<div class="page sig"><div class="pad">
     ${logoBlock()}
-    <h3 class="gd">${L('Gegevens '+(isP?'partner':'merchant'),(isP?'Partner':'Merchant')+' details')}</h3>
+    <h3 class="gd">${L('Gegevens '+(isP?'partner':'merchant'),(isP?'Partner':'Merchant')+' details', isP?'Coordonnées du partenaire':'Coordonnées du commerçant')}</h3>
     <div class="sigfields">
       ${sigFieldDefs(isP).map(f=>{
         if(f.sub) return `<div class="sigsub">${f.sub}</div>`;
@@ -1215,7 +1364,9 @@ function pgSig(){
 function renderPreview(){
   const pv=document.getElementById('preview');
   let h='';
-  if(S.docType==='pos'){
+  if(S.docType==='order'){
+    h+=pgOrder();
+  } else if(S.docType==='pos'){
     if(S.pages.cover) h+=pgCover();
     if(S.pages.pos) h+=pgPos();
     if(S.pages.sig) h+=pgSig();
@@ -1297,8 +1448,8 @@ function renderPreview(){
     let m=k.match(/^e\.(\d+)\.(\d)$/);
     if(m){ const r=S.rows[+m[1]]; if(!r || !SYNC.includes(r.key)) return;
       S.rows.forEach((x,xi)=>{ if(SYNC.includes(x.key) && rowVisible(x) && xi!==+m[1]) group.push(`e.${xi}.${m[2]}`); }); }
-    else if((m=k.match(/^p\.(nondom|credit)\.(\d+)\.(\d)$/))){ const row=S.pos[m[1]][+m[2]]; if(!row || !icPosOk(m[1],row)) return;
-      ['nondom','credit'].forEach(l=>S.pos[l].forEach((x,xi)=>{ if(icPosOk(l,x) && !(l===m[1] && xi===+m[2])) group.push(`p.${l}.${xi}.${m[3]}`); })); }
+    else if((m=k.match(/^p\.(nondom|credit)\.(\d+)\.(\d)$/))){ const row=S.pos[m[1]][+m[2]]; if(!row || !posLinkOk(m[1],row)) return;
+      ['nondom','credit'].forEach(l=>S.pos[l].forEach((x,xi)=>{ if(posLinkOk(l,x) && !(l===m[1] && xi===+m[2])) group.push(`p.${l}.${xi}.${m[3]}`); })); }
     else return;
     group.forEach(kk=>{ if(v) S.stf[kk]=v; else delete S.stf[kk];
       const e=pv.querySelector(`[data-stf="${kk}"]`); if(e && e!==document.activeElement) stfPaint(e); });
@@ -1327,7 +1478,7 @@ function renderPreview(){
   pv.querySelectorAll('[data-pos]').forEach(el=>{
     const isVal = el.dataset.pos.endsWith('.val') || el.dataset.pos.endsWith('.def');
     const pmL=el.dataset.pos.match(/^(nondom|credit)\.(\d+)\.val$/);
-    const linked=()=>pmL && S.pos[pmL[1]][+pmL[2]] && icPosOk(pmL[1], S.pos[pmL[1]][+pmL[2]]);
+    const linked=()=>pmL && S.pos[pmL[1]][+pmL[2]] && posLinkOk(pmL[1], S.pos[pmL[1]][+pmL[2]]);
     if(isVal) el.addEventListener('focus',()=>{ const t=el.textContent.trim();
       if(PH.test(t) || t===''){ const lv=linked()?linkedRate('pos'):''; el.textContent=lv||''; } else if(pmL) el.textContent=icStrip(t); });
     el.addEventListener('blur',()=>{
@@ -1366,7 +1517,7 @@ function renderPreview(){
   // notes
   pv.querySelectorAll('[data-notes]').forEach(el=>el.addEventListener('blur',()=>{S.fields.notes=el.innerText.trim();}));
   // COPY overrides persist in-session
-  pv.querySelectorAll('[data-copy]').forEach(el=>el.addEventListener('blur',()=>{const c=COPY[el.dataset.copy]; const lg=(S.lang==='en'&&c.en)?'en':'nl'; c[lg][S.docType]=el.innerHTML;}));
+  pv.querySelectorAll('[data-copy]').forEach(el=>el.addEventListener('blur',()=>{const c=COPY[el.dataset.copy]; const lg=(c[S.lang]?S.lang:'nl'); c[lg][S.docType]=el.innerHTML;}));
   // field-bound text on cover
   pv.querySelectorAll('[data-bind]').forEach(el=>{ el.contentEditable=true; el.addEventListener('blur',()=>{S.fields[el.dataset.bind]=el.textContent.trim(); renderSidebar();}); });
 }
@@ -1389,8 +1540,8 @@ function relocalize(from,to){
   });
   const fa=defaultState(S.docType, from).fields, fb=defaultState(S.docType, to).fields;
   ['bedrijf','periode'].forEach(k=>{ if(S.fields[k]===fa[k]) S.fields[k]=fb[k]; });
-  if(S.stfLabels) S.stfLabels=S.stfLabels.map((v,n)=>v===(from==='en'?'Tier ':'Staffel ')+(n+1)?null:v);
-  if(S.vergelijkLabel===(from==='en'?'Current rate':'Huidig tarief')) S.vergelijkLabel=(to==='en'?'Current rate':'Huidig tarief');
+  if(S.stfLabels) S.stfLabels=S.stfLabels.map((v,n)=>v===LL(from,'Staffel ','Tier ','Palier ')+(n+1)?null:v);
+  if(S.vergelijkLabel===LL(from,'Huidig tarief','Current rate')) S.vergelijkLabel=LL(to,'Huidig tarief','Current rate');
 }
 
 function renderAll(){
@@ -1568,6 +1719,10 @@ function snapshotState(){
 function restoreState(rec){
   S = rec.state;
   if(!S.lang) S.lang='nl';
+  if(S.pos && S.pos.credit && !S.pos.credit.some(r=>r.m==='s')){
+    S.pos.credit.forEach(r=>{ if(r.k!=='amex') r.m='b'; });
+    S.pos.credit=S.pos.credit.concat(posDefaults(S.lang).credit.filter(r=>r.m==='s'));
+  }
   if(rec.copy) Object.keys(rec.copy).forEach(k=>{ if(COPY[k]) COPY[k]=rec.copy[k]; });
   renderAll();
   applyEdits(rec.edits);
@@ -1933,8 +2088,9 @@ async function makePdfBlob(onProgress){
   return pdf.output('blob');
 }
 function pdfFilename(){
+  if(S.docType==='order'){ const n=((S.order&&S.order.partner)||'').replace(/[\\/:*?"<>|\[\]]/g,'').trim(); return `POS Terminal Order MultiSafepay${n?' - '+n:''}.pdf`; }
   const b=(S.fields.bedrijf||'voorstel').replace(/[\\/:*?"<>|\[\]]/g,'').trim()||'voorstel';
-  const t=L(S.docType==='partner'?'Partner overeenkomst':'Voorstel', S.docType==='partner'?'Partner agreement':'Proposal');
+  const t=L(S.docType==='partner'?'Partner overeenkomst':'Voorstel', S.docType==='partner'?'Partner agreement':'Proposal', S.docType==='partner'?'Contrat de partenariat':'Proposition');
   return `${t} MultiSafepay - ${b}.pdf`;
 }
 pdfBtn.addEventListener('click', async ()=>{
@@ -2104,7 +2260,7 @@ function openCalc(){
   if(posOn){
     (P.dom||[]).forEach((r,i)=>{ if(r.on===false) return; prow.push({id:'pd'+i,name:'Debit '+r.fl+' (domestic)',parts:posParts(r.val)}); });
     (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+' (EEA)',parts:pp}); });
-    (P.credit||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
+    (P.credit||[]).forEach((r,i)=>{ if(!rowVisible(r)) return; const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
     const t=(P.ttp||[])[1]; if(t) prow.push({id:'pt',name:t.name,parts:posParts(t.val)});
   }
   const posRows=prow.filter(x=>x.parts);

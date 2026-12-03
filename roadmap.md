@@ -11,6 +11,6 @@
 - [ ] Phase 2 (ON HOLD pending Compliance approval — plan saved in .lovable/plan.md): prospect signing flow with 6-digit email code gate + audit trail + signed PDF; mandatory revenue calculator before sending; Salesforce sync (stage "Proposal Sent"→"Closed Won/Signed" + Opportunity Amount); post-signing redirect to MSP account signup. Blocked on: Compliance approval, sender email domain, Salesforce connector, signup URLs.
 
 ## Open (3 Dec 2026)
-- [ ] Semi-blended card pricing on POS (waiting on answer)
-- [ ] French as third proposal language (waiting on answer)
-- [ ] New document type: POS Terminal Order form (from Sunmi partners PDF) (waiting on answer)
+- [x] Semi-blended card pricing on POS
+- [x] French as third proposal language (incl. agreements)
+- [x] New document type: POS Terminal Order form (quantities only, no prices)

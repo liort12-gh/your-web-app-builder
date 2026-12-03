@@ -69,7 +69,7 @@ function GeneratorPage() {
             data: {
               id: String(payload["id"]),
               name: String(payload["name"]),
-              docType: payload["docType"] === "partner" ? "partner" : "merchant",
+              docType: (["partner", "pos", "order"] as const).find((t) => t === payload["docType"]) ?? "merchant",
               payload: String(payload["payload"]),
             },
           });
