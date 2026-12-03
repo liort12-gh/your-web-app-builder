@@ -122,6 +122,21 @@ select,#topbar input{border:1px solid #DCE5EA;border-radius:8px;padding:8px 10px
 .orderpage .otable .oq{width:26mm;text-align:center}
 .orderpage .oqv{display:inline-block;min-width:12mm;padding:.3mm 1mm;border-bottom:.3mm solid #C9D3D9;font-weight:700}
 .orderpage .otable tfoot td{font-weight:800;border-top:.5mm solid var(--ink);border-bottom:0}
+.orderpage .otype{font-size:9pt;color:var(--msp-navy);margin:-2mm 0 4mm;font-weight:600}
+.orderpage .osetup{margin-bottom:4mm}
+.orderpage .osetup .ofld{grid-template-columns:75mm 1fr;font-size:8.5pt}
+.orderpage select{width:100%;min-width:0;border:0;background:var(--control-hover);color:var(--ink);font:inherit;padding:1mm;border-radius:1mm}
+.orderpage .oprint-choice{display:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.orderpage .ov{min-width:0;overflow-wrap:anywhere}
+.orderpage .processing{margin:0 0 4mm;line-height:1.4}
+.orderpage .processing a{color:var(--msp-navy)}
+.orderpage.compact .pad{padding-top:10mm;padding-bottom:12mm}
+.orderpage.compact .otable td{padding:.35mm 3mm}
+.orderpage.compact .ogrid,.orderpage.compact .ocard.wide{margin-bottom:3mm}
+.fld select{width:100%;border:1px solid var(--control);border-radius:8px;padding:8px 9px;font:500 12px 'Inter';color:var(--msp-dark);background:var(--glass-strong)}
+#orderSend{width:100%;justify-content:center}
+.orderpage.exporting select{display:none}.orderpage.exporting .oprint-choice{display:block}
+@media print{.orderpage select{display:none}.orderpage .oprint-choice{display:block}}
 .qrow.sub .qname{padding-left:12px;opacity:.8}
 .qstep{display:flex;align-items:center;gap:2px}.qstep input{width:44px;text-align:center}
 .qstep button{width:22px;height:22px;border-radius:6px;border:1px solid #D5DDE2;background:#fff;cursor:pointer;line-height:1}
@@ -457,7 +472,7 @@ function POS_SEMI(){ return [
 function posLinkOk(key,r){ return icPosOk(key,r) && rowVisible(r) && !r.x; }
 /* credit rows in display order: semi rows (appended for old saves) before Amex */
 function posCreditOrder(list){ const idx=list.map((_,i)=>i); return idx.filter(i=>list[i].k!=='amex').concat(idx.filter(i=>list[i].k==='amex')); }
-/* POS terminal order form (existing Sunmi partners): model + accessories, quantities only */
+/* POS terminal order form: existing partner, new partner or single merchant. */
 const ORDER_MODELS=[
   {k:'p2smartpad',name:'P2 Smartpad',acc:['Rotatable mount','Kiosk Mount']},
   {k:'p2lite',name:'P2 Lite SE HD',acc:['Chargebase Single','Chargebase 4 Slots','Protective casing']},
@@ -465,99 +480,121 @@ const ORDER_MODELS=[
   {k:'p3mix',name:'P3 Mix',acc:['P3 Mix Dockingstation']},
   {k:'p3h',name:'P3H',acc:[]},
   {k:'p3kh',name:'P3KH',acc:[]},
-  {k:'p3air',name:'P3 Air',acc:['Chargebase Single','Chargebase 4 slot','Tempered glass','Hand Strap']}
+  {k:'p3air',name:'P3 Air',acc:['Chargebase Single','Chargebase 4 slot','Tempered glass','Hand Strap','Protective case','5000mAh Li-ion Battery']}
 ];
+const ORDER_TYPES=['existing','new','merchant'];
 function orderState(){
   if(!S.order) S.order={};
   const O=S.order; if(!O.q) O.q={};
-  // migrate older "name + accountnr" single fields
-  if(O.partner!=null && O.partnerName==null){ O.partnerName=O.partner; }
-  if(O.reseller!=null && O.resellerName==null){ O.resellerName=O.reseller; }
+  if(O.partner!=null && O.partnerName==null) O.partnerName=O.partner;
+  if(O.reseller!=null && O.resellerName==null) O.resellerName=O.reseller;
   delete O.partner; delete O.reseller;
-  ['partnerName','partnerNo','resellerName','resellerNo','address','ref','notes'].forEach(k=>{ if(O[k]==null) O[k]=''; });
+  if(!ORDER_TYPES.includes(O.kind)) O.kind='existing';
+  ['partnerName','partnerNo','resellerName','resellerNo','merchantName','merchantNo','secondaryNo','address','ref','notes','hasSunmi','accountType','transferConsent','sunmiName','sunmiId','sunmiEmail','writtenApproval','subType','newEmail','extraApps','appNames'].forEach(k=>{ if(O[k]==null) O[k]=''; });
   return O;
 }
 function orderTotal(O){ return Object.values(O.q).reduce((a,n)=>a+(+n||0),0); }
 const ORDER_DEFAULT_TO='request-pos@multisafepay.com';
 function orderTo(){ try{ return localStorage.getItem('mspOrderTo')||ORDER_DEFAULT_TO; }catch(_){ return ORDER_DEFAULT_TO; } }
 function sendOrderMail(){
+  if(document.activeElement?.blur) document.activeElement.blur();
   const O=orderState();
-  const subject=`POS Order voor ${O.partnerName||'partner'}${O.partnerNo?', '+O.partnerNo:''}`;
+  const name=O.kind==='merchant'?O.merchantName:O.partnerName;
+  const number=O.kind==='merchant'?O.merchantNo:O.partnerNo;
+  const subject=`POS Order voor ${name||(O.kind==='merchant'?'merchant':'partner')}${number?', '+number:''}`;
   const body='Hi team,\r\n\r\nZouden jullie de POS order in de bijlage kunnen verwerken aub? Dank!';
   const to=(document.getElementById('orderTo')||{}).value||orderTo();
-  document.getElementById('vecBtn').click();   // download the PDF to attach
+  document.getElementById('vecBtn').click();
   const a=document.createElement('a');
   a.href=`mailto:${encodeURIComponent(to.trim()).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   document.body.appendChild(a); setTimeout(()=>{ a.click(); a.remove(); },400);
 }
+function orderTypeName(kind){ return kind==='merchant'?L('Single merchant','Single merchant','Commerçant individuel'):kind==='new'?L('Nieuwe partner','New partner','Nouveau partenaire'):L('Bestaande partner','Existing partner','Partenaire existant'); }
+// One conditional field definition is shared by the sidebar, document and exports.
+function orderSetupFields(O){
+  const yesNo=[['yes',L('Ja','Yes','Oui')],['no',L('Nee','No','Non')]];
+  const fields=[];
+  const add=(key,label,options,multi)=>fields.push({key,label,options,multi});
+  if(O.kind==='merchant'){
+    add('extraApps',L('Extra apps naast MSP Payment nodig?','Additional apps besides MSP Payment needed?','Applications supplémentaires en plus de MSP Payment ?'),yesNo);
+    if(O.extraApps==='yes') add('appNames',L('Apps in de Sunmi Appstore','Apps to be available in the Sunmi Appstore','Applications à rendre disponibles dans le Sunmi Appstore'),null,true);
+    return fields;
+  }
+  add('hasSunmi',L('Bestaand Sunmi-account?','Existing Sunmi account?','Compte Sunmi existant ?'),yesNo);
+  if(O.kind!=='new') return fields;
+  if(O.hasSunmi==='no'){
+    add('subType',L('Nieuw subaccount: Controlled of Cooperation?','New sub-account: Controlled or Cooperation?','Nouveau sous-compte : Controlled ou Cooperation ?'),[['controlled','Controlled'],['cooperation','Cooperation']]);
+    add('newEmail',L('E-mailadres voor het nieuwe account','Email address for the new account','Adresse e-mail du nouveau compte'));
+  }else if(O.hasSunmi==='yes'){
+    add('accountType',L('Type bestaand Sunmi-account','Existing Sunmi account type','Type de compte Sunmi existant'),[['master','Master account'],['sub',L('Subaccount bij andere provider','Sub-account of another provider','Sous-compte d’un autre fournisseur')]]);
+    if(O.accountType==='master') add('transferConsent',L('Partner akkoord met overdracht naar MSP als subaccount?','Partner agrees to transfer to MSP as a sub-account?','Le partenaire accepte le transfert vers MSP en tant que sous-compte ?'),yesNo);
+    if(O.accountType==='sub'||O.accountType==='master'){
+      add('sunmiName',L('Naam bestaand Sunmi-account','Existing Sunmi account name','Nom du compte Sunmi existant'));
+      add('sunmiId',L('Sunmi account-ID','Sunmi account ID','Identifiant du compte Sunmi'));
+      add('sunmiEmail',L('E-mailadres bestaand Sunmi-account','Existing Sunmi account email','Adresse e-mail du compte Sunmi existant'));
+      if(O.accountType==='sub'||O.transferConsent==='no') add('writtenApproval',L('Schriftelijke toestemming van huidige master-accounthouder','Written transfer approval from current master-account holder','Autorisation écrite de transfert du titulaire du compte principal'),[['requested',L('Aangevraagd','Requested','Demandée')],['received',L('Ontvangen','Received','Reçue')],['no',L('Nog niet aangevraagd','Not yet requested','Pas encore demandée')]]);
+    }
+  }
+  return fields;
+}
+function orderSetupNote(O){
+  if(O.kind!=='new') return '';
+  if(O.hasSunmi==='no') return L('Controlled subaccounts kunnen geen apps toevoegen of beheren in de Sunmi Appstore.','Controlled sub-accounts cannot add or maintain apps in the Sunmi Appstore.','Les sous-comptes Controlled ne peuvent pas ajouter ou gérer des applications dans le Sunmi Appstore.');
+  if(O.hasSunmi==='yes') return L('Vraag bij een Master account toestemming voor overdracht naar MultiSafepay als subaccount. Bij een subaccount of geen akkoord: vraag schriftelijke toestemming van de huidige master-accounthouder. We verplaatsen geen terminals tussen accounts; we koppelen ze alleen aan subaccounts.','For a Master account, request consent to move it under MultiSafepay as a sub-account. For a sub-account or no consent, request written transfer approval from the current master-account holder. We do not transfer terminals between accounts; we only bind them to sub-accounts.','Pour un compte Master, demander l’accord pour son transfert sous MultiSafepay en tant que sous-compte. Pour un sous-compte ou en l’absence d’accord, demander l’autorisation écrite du titulaire du compte principal. Nous ne transférons pas les terminaux entre comptes ; nous les associons uniquement aux sous-comptes.');
+  return '';
+}
 function renderOrderSidebar(sb){
   const O=orderState();
   const f=(k,l,ph)=>`<div class="fld"><label>${l}</label><input data-of="${k}" value="${esc(O[k])}" placeholder="${ph||''}"></div>`;
-  const qi=(k,l,dis,sub)=>`<div class="qrow${sub?' sub':''}"><span class="qname">${esc(l)}</span>${dis?'<span class="qna">N/A</span>':`<div class="qstep"><button type="button" data-qd="${k}" data-d="-1" aria-label="Minder">−</button><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-oq="${k}" value="${+(O.q[k]||0)||''}"><button type="button" data-qd="${k}" data-d="1" aria-label="Meer">+</button></div>`}</div>`;
-  let h=`<h3>Partner</h3>${f('partnerName','Accountnaam','Bijv. Kassa Partner BV')}${f('partnerNo','Accountnummer','Bijv. 1234567')}
-    <h3>Reseller van partner</h3>${f('resellerName','Accountnaam')}${f('resellerNo','Accountnummer')}
-    <h3>Levering</h3><div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div>
-    <div class="hint">Leeg verzendadres = opgeslagen adres in MyParcel.</div>
-    ${f('ref','Referentie (optioneel)')}
-    <h3>Bestelling <span class="otot">${orderTotal(O)} stuks</span></h3>`;
-  ORDER_MODELS.forEach(m=>{
-    h+=qi(m.k, m.name, m.na, false);
-    m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j, a, false, true); });
-  });
-  h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div>
-    <h3>Versturen</h3>
-    <div class="fld"><label>Aan (e-mailadres)</label><input type="email" id="orderTo" value="${esc(orderTo())}" placeholder="naam@multisafepay.com"></div>
-    <button type="button" class="btn primary" id="orderSend" style="width:100%;justify-content:center">Nu versturen</button>
-    <div class="hint">De PDF wordt gedownload en Outlook opent met een ingevulde e-mail. Voeg de gedownloade PDF als bijlage toe en klik op Verzenden.</div>
-    <div class="hint">Je kunt alle velden ook direct in het document invullen. Het formulier bevat geen prijzen.</div>`;
+  const choice=(k,l,options)=>`<div class="fld"><label for="order-${k}">${esc(l)}</label><select id="order-${k}" data-os="${k}"><option value="">Selecteer…</option>${options.map(([v,n])=>`<option value="${v}"${O[k]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  const qi=(k,l,sub)=>`<div class="qrow${sub?' sub':''}"><span class="qname">${esc(l)}</span><div class="qstep"><button type="button" data-qd="${k}" data-d="-1" aria-label="Minder">−</button><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-oq="${k}" value="${+(O.q[k]||0)||''}"><button type="button" data-qd="${k}" data-d="1" aria-label="Meer">+</button></div></div>`;
+  // Sidebar stays Dutch regardless of document language.
+  const lang=S.lang; S.lang='nl';
+  let h=`<h3>Type bestelling</h3>${choice('kind','Bestelling voor',[['existing','Bestaande partner'],['new','Nieuwe partner'],['merchant','Single merchant']])}`;
+  if(O.kind==='merchant') h+=`<h3>Merchant</h3>${f('merchantName','Accountnaam')}${f('merchantNo','Accountnummer')}${f('secondaryNo','Tweede accountnummer (optioneel)')}`;
+  else h+=`<h3>Partner</h3>${f('partnerName','Accountnaam','Bijv. Kassa Partner BV')}${f('partnerNo','Accountnummer','Bijv. 1234567')}<h3>Reseller van partner</h3>${f('resellerName','Accountnaam')}${f('resellerNo','Accountnummer')}`;
+  h+=`<h3>${O.kind==='merchant'?'Sunmi apps':O.kind==='new'?'Sunmi-account aanmaken / overdragen':'Sunmi-account'}</h3>`;
+  orderSetupFields(O).forEach(d=>{ h+=d.options?choice(d.key,d.label,d.options):d.multi?`<div class="fld"><label>${esc(d.label)}</label><textarea data-of="${d.key}" rows="2">${esc(O[d.key])}</textarea></div>`:f(d.key,d.label); });
+  const note=orderSetupNote(O); if(note) h+=`<p class="hint">${esc(note)}</p>`;
+  S.lang=lang;
+  h+=`<h3>Levering</h3><div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div><div class="hint">Leeg verzendadres = opgeslagen adres in MyParcel.</div>${f('ref','Referentie (optioneel)')}<h3>Bestelling <span class="otot">${orderTotal(O)} stuks</span></h3>`;
+  ORDER_MODELS.forEach(m=>{ h+=qi(m.k,m.name,false); m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j,a,true); }); });
+  h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div><h3>Versturen</h3><div class="fld"><label>Aan (e-mailadres)</label><input type="email" id="orderTo" value="${esc(orderTo())}" placeholder="naam@multisafepay.com"></div><button type="button" class="btn primary" id="orderSend">Nu versturen</button><div class="hint">De PDF wordt gedownload en Outlook opent met een ingevulde e-mail. Voeg de gedownloade PDF als bijlage toe en klik op Verzenden.</div>`;
   sb.innerHTML=h;
   sb.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{ O[el.dataset.of]=el.value; renderPreview(); }));
+  sb.querySelectorAll('[data-os]').forEach(el=>el.addEventListener('change',()=>{ O[el.dataset.os]=el.value; renderOrderSidebar(sb); renderPreview(); }));
   const setQ=(k,n)=>{ n=Math.max(0,parseInt(n)||0); if(n) O.q[k]=n; else delete O.q[k]; };
-  sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ setQ(el.dataset.oq, el.value); const t=sb.querySelector('.otot'); if(t) t.textContent=orderTotal(O)+' stuks'; renderPreview(); }));
-  sb.querySelector('#orderTo').addEventListener('input',e=>{ try{ localStorage.setItem('mspOrderTo', e.target.value.trim()); }catch(_){} });
+  sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ setQ(el.dataset.oq,el.value); const t=sb.querySelector('.otot'); if(t) t.textContent=orderTotal(O)+' stuks'; renderPreview(); }));
+  sb.querySelector('#orderTo').addEventListener('input',e=>{ try{ localStorage.setItem('mspOrderTo',e.target.value.trim()); }catch(_){} });
   sb.querySelector('#orderSend').addEventListener('click',()=>sendOrderMail());
   sb.querySelectorAll('[data-qd]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.qd; setQ(k,(+(O.q[k]||0))+(+b.dataset.d)); renderOrderSidebar(sb); renderPreview(); }));
 }
 function pgOrder(){
   const O=orderState(), q=k=>{ const n=+(O.q[k]||0); return n>0?String(n):''; };
-  const ed=(k,ph,multi)=>`<div class="ov${O[k]?'':' empty'}" contenteditable data-oe="${k}"${multi?' data-multi="1"':''} data-ph="${esc(ph)}">${esc(O[k]||'')}</div>`;
-  const cell=(k,dis)=>dis?'<span class="ona">N/A</span>':`<span class="oqv${q(k)?'':' empty'}" contenteditable data-oeq="${k}" data-ph="0">${q(k)}</span>`;
-  const rows=ORDER_MODELS.map(m=>{
-    let r=`<tr class="omod${m.na?' na':''}"><td>${m.na?`<s>${esc(m.name)}</s>`:esc(m.name)}</td><td class="oq">${cell(m.k,m.na)}</td></tr>`;
-    m.acc.forEach((a,j)=>{ r+=`<tr class="oaccr"><td>${esc(a)}</td><td class="oq">${cell(m.k+'.'+j,false)}</td></tr>`; });
-    return r;
-  }).join('');
   const PH=L('Klik om in te vullen','Click to fill in','Cliquez pour remplir');
+  const ed=(k,ph,multi)=>`<div class="ov${O[k]?'':' empty'}" contenteditable data-oe="${k}"${multi?' data-multi="1"':''} data-ph="${esc(ph)}">${esc(O[k]||'')}</div>`;
+  const field=(k,label,multi)=>`<div class="ofld"><div class="ol">${esc(label)}</div>${ed(k,PH,multi)}</div>`;
+  const select=d=>`<div class="ofld"><label class="ol" for="doc-order-${d.key}">${esc(d.label)}</label><select id="doc-order-${d.key}" data-os="${d.key}"><option value="">—</option>${d.options.map(([v,n])=>`<option value="${v}"${O[d.key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select><span class="oprint-choice">${esc(d.options.find(([v])=>v===O[d.key])?.[1]||'—')}</span></div>`;
+  const setup=`<div class="osetup"><div class="och">${O.kind==='merchant'?L('Sunmi apps','Sunmi apps','Applications Sunmi'):L('Sunmi-account','Sunmi account','Compte Sunmi')}</div>${orderSetupFields(O).map(d=>d.options?select(d):field(d.key,d.label,d.multi)).join('')}${orderSetupNote(O)?`<p class="onote">${esc(orderSetupNote(O))}</p>`:''}</div>`;
   const AN=L('Accountnaam','Account name','Nom du compte'), NO=L('Accountnummer','Account number','Numéro de compte');
-  return `<div class="page orderpage"><div class="pad">
-    <div class="ohead">${logoBlock()}<div class="otag">${L('Intern','Internal','Interne')}</div></div>
-    <h2 class="otitle">POS Terminal Order</h2>
-    <div class="ogrid">
-      <div class="ocard"><div class="och">Partner</div>
-        <div class="ofld"><div class="ol">${AN}</div>${ed('partnerName',PH)}</div>
-        <div class="ofld"><div class="ol">${NO}</div>${ed('partnerNo',PH)}</div></div>
-      <div class="ocard"><div class="och">${L('Reseller van partner','Reseller of partner','Revendeur du partenaire')}</div>
-        <div class="ofld"><div class="ol">${AN}</div>${ed('resellerName',PH)}</div>
-        <div class="ofld"><div class="ol">${NO}</div>${ed('resellerNo',PH)}</div></div>
-    </div>
-    <div class="ocard wide"><div class="och">${L('Levering','Delivery','Livraison')}</div>
-      <div class="ofld"><div class="ol">${L('Verzendadres','Ship to address','Adresse de livraison')}</div>${ed('address',L('Opgeslagen adres in MyParcel','Saved address in MyParcel','Adresse enregistrée dans MyParcel'),true)}</div>
-      <div class="ofld"><div class="ol">${L('Referentie','Reference','Référence')}</div>${ed('ref','—')}</div>
-      <p class="onote">${L('Als het adresveld leeg is, wordt de bestelling verzonden naar het opgeslagen adres in MyParcel.','If the address field is empty, the order will be sent to the saved address in MyParcel.','Si le champ adresse est vide, la commande sera envoyée à l\'adresse enregistrée dans MyParcel.')}</p>
-    </div>
-    <table class="otable"><thead><tr><th>${L('Model / accessoire','Model / accessory','Modèle / accessoire')}</th><th class="oq">${L('Aantal','Quantity','Quantité')}</th></tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><td>${L('Totaal aantal','Total quantity','Quantité totale')}</td><td class="oq">${orderTotal(O)}</td></tr></tfoot></table>
-    <div class="ocard wide"><div class="och">${L('Opmerkingen','Notes','Remarques')}</div>${ed('notes','—',true)}</div>
-  </div></div>`;
+  const identity=O.kind==='merchant'?`<div class="ogrid"><div class="ocard"><div class="och">Merchant</div>${field('merchantName',AN)}${field('merchantNo',NO)}</div><div class="ocard"><div class="och">${L('Tweede account (optioneel)','Secondary account (optional)','Compte secondaire (facultatif)')}</div>${field('secondaryNo',NO)}</div></div>`:`<div class="ogrid"><div class="ocard"><div class="och">Partner</div>${field('partnerName',AN)}${field('partnerNo',NO)}</div><div class="ocard"><div class="och">${L('Reseller van partner','Reseller of partner','Revendeur du partenaire')}</div>${field('resellerName',AN)}${field('resellerNo',NO)}</div></div>`;
+  const header=()=>`<div class="ohead">${logoBlock()}<div class="otag">${L('Intern','Internal','Interne')}</div></div><h2 class="otitle">POS Terminal Order</h2><p class="otype">${esc(orderTypeName(O.kind))}</p>`;
+  const rows=ORDER_MODELS.map(m=>`<tr class="omod"><td>${esc(m.name)}</td><td class="oq"><span class="oqv${q(m.k)?'':' empty'}" contenteditable data-oeq="${m.k}" data-ph="0">${q(m.k)}</span></td></tr>`+m.acc.map((a,j)=>`<tr class="oaccr"><td>${esc(a)}</td><td class="oq"><span class="oqv${q(m.k+'.'+j)?'':' empty'}" contenteditable data-oeq="${m.k+'.'+j}" data-ph="0">${q(m.k+'.'+j)}</span></td></tr>`).join('')).join('');
+  const delivery=`<div class="ocard wide"><div class="och">${L('Levering','Delivery','Livraison')}</div>${field('address',L('Verzendadres','Ship to address','Adresse de livraison'),true)}${field('ref',L('Referentie','Reference','Référence'))}<p class="onote">${L('Als het adresveld leeg is, wordt de bestelling verzonden naar het opgeslagen adres in MyParcel.','If the address field is empty, the order will be sent to the saved address in MyParcel.','Si le champ adresse est vide, la commande sera envoyée à l’adresse enregistrée dans MyParcel.')}</p></div>`;
+  const processing=O.kind==='new'?`<p class="onote processing">${L('Na ontvangst worden terminals gekoppeld aan het MSP-defaultaccount, met alleen de MSP Payment-app in de Sunmi Appstore. Na registratie van het Cooperation-subaccount of overdracht van het bestaande account én toestemming voor remote key injection worden ze aan het eigen account toegevoegd. Daarna kunnen andere apps worden toegevoegd. Bij Controlled-subaccounts worden terminals direct aan het eigen Sunmi-account gekoppeld.','After receipt, terminals are bound to the MSP default account, with only the MSP Payment app in the Sunmi Appstore. After Cooperation sub-account registration or transfer of the existing account and authorization for remote key injection, they are added to the partner’s own account, where other apps can be added. Controlled sub-account shipments are bound to their own Sunmi account immediately.','Après réception, les terminaux sont associés au compte MSP par défaut, avec uniquement l’application MSP Payment dans le Sunmi Appstore. Après inscription du sous-compte Cooperation ou transfert du compte existant et autorisation d’injection de clés à distance, ils sont ajoutés au compte du partenaire, où d’autres applications peuvent être ajoutées. Les envois pour les sous-comptes Controlled sont immédiatement associés à leur propre compte Sunmi.')} <a href="https://confluence.multisafepay.com/pages/viewpage.action?pageId=228100333">${L('Instructies voor Cooperation-accounts en remote key injection','Cooperation account and remote key injection instructions','Instructions pour les comptes Cooperation et l’injection de clés à distance')}</a></p>`:'';
+  const order=`<table class="otable"><thead><tr><th>${L('Model / accessoire','Model / accessory','Modèle / accessoire')}</th><th class="oq">${L('Aantal','Quantity','Quantité')}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>${L('Totaal aantal','Total quantity','Quantité totale')}</td><td class="oq">${orderTotal(O)}</td></tr></tfoot></table>${processing}<div class="ocard wide"><div class="och">${L('Opmerkingen','Notes','Remarques')}</div>${ed('notes','—',true)}</div>`;
+  if(O.kind==='new') return `<div class="page orderpage"><div class="pad">${header()}${identity}${setup}</div></div><div class="page orderpage"><div class="pad">${header()}${delivery}${order}</div></div>`;
+  return `<div class="page orderpage compact"><div class="pad">${header()}${identity}${setup}${delivery}${order}</div></div>`;
 }
 function bindOrderPreview(pv){
   const O=orderState();
-  const resync=()=>{ const sb=document.getElementById('sidebar')||document.querySelector('.sidebar'); if(sb&&S.docType==='order') renderOrderSidebar(sb); };
+  const resync=()=>{ const sb=document.getElementById('sidebar'); if(sb&&S.docType==='order') renderOrderSidebar(sb); };
+  pv.querySelectorAll('[data-os]').forEach(el=>el.addEventListener('change',()=>{ O[el.dataset.os]=el.value; resync(); renderPreview(); }));
   pv.querySelectorAll('[data-oe]').forEach(el=>{
     el.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!el.dataset.multi){ e.preventDefault(); el.blur(); } });
-    el.addEventListener('input',()=>el.classList.toggle('empty',!el.textContent.trim()));
-    el.addEventListener('blur',()=>{ O[el.dataset.oe]=el.innerText.replace(/\n+$/,'').trim(); el.classList.toggle('empty',!O[el.dataset.oe]); resync(); });
+    const syncText=()=>{ O[el.dataset.oe]=el.innerText.replace(/\n+$/,'').trim(); el.classList.toggle('empty',!O[el.dataset.oe]); const input=document.querySelector('#sidebar [data-of="'+el.dataset.oe+'"]'); if(input) input.value=O[el.dataset.oe]; };
+    el.addEventListener('input',syncText);
+    el.addEventListener('blur',syncText);
   });
   pv.querySelectorAll('[data-oeq]').forEach(el=>{
     el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } else if(e.key.length===1&&!/\d/.test(e.key)) e.preventDefault(); });
@@ -1783,7 +1820,7 @@ function flash(msg, ok){ const el=document.getElementById('saveState'); el.textC
 function captureEdits(){
   const out={};
   document.querySelectorAll('#preview [contenteditable]').forEach((el,i)=>{
-    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq) return;
+    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq||el.dataset.os) return;
     out[i]=el.innerHTML;
   });
   return out;
@@ -1791,7 +1828,7 @@ function captureEdits(){
 function applyEdits(map){
   if(!map) return;
   document.querySelectorAll('#preview [contenteditable]').forEach((el,i)=>{
-    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq) return;
+    if(el.dataset.price||el.dataset.pos||el.dataset.posman||el.dataset.fee||el.dataset.bind||el.dataset.notes||el.dataset.sig||el.dataset.stf||el.dataset.stflabel||el.dataset.oe||el.dataset.oeq||el.dataset.os) return;
     if(map[i]!=null) el.innerHTML=map[i];
   });
 }
@@ -1940,6 +1977,13 @@ function svgToPng(svgEl, scale){
   });
 }
 async function buildVectorPdf(onProgress){
+  if(document.activeElement?.blur) document.activeElement.blur();
+  const orders=[...document.querySelectorAll('#preview .orderpage')];
+  orders.forEach(p=>p.classList.add('exporting'));
+  try{ return await renderVectorPdf(onProgress); }
+  finally{ orders.forEach(p=>p.classList.remove('exporting')); }
+}
+async function renderVectorPdf(onProgress){
   if(document.activeElement) document.activeElement.blur();
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});

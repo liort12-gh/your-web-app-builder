@@ -14,3 +14,7 @@
 - [x] Semi-blended card pricing on POS
 - [x] French as third proposal language (incl. agreements)
 - [x] New document type: POS Terminal Order form (quantities only, no prices)
+
+## POS order variants (3 Dec 2026)
+- [x] Add existing partner (default), new partner and single merchant selection, conditional Sunmi questions and complete PDF fields.
+- [x] Verify conditional inputs, saved orders, PDF export and email subject for each variant.

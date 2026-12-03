@@ -47,3 +47,9 @@ test('a saved address overrides the default recipient', () => {
   const href = runSend({ partnerName: 'X', partnerNo: '', q: {} }, 'iemand@multisafepay.com');
   assert.ok(href.startsWith('mailto:iemand@multisafepay.com?'), href);
 });
+
+ test('single merchant mail subject uses merchant account name and ID', () => {
+  const href = runSend({ kind: 'merchant', merchantName: 'Merchant BV', merchantNo: '7654321', partnerName: 'Different partner', partnerNo: '1234567', q: {} }, '');
+  const subject = new URL(href.replace('mailto:', 'https://x/')).searchParams.get('subject');
+  assert.equal(subject, 'POS Order voor Merchant BV, 7654321');
+});
