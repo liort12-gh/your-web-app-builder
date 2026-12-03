@@ -9,3 +9,8 @@
 - [x] Phase 1 verification: owner bootstrap, save/open/delete round-trip, PDF download, pending block (UI + no data leak), signed-out redirects, unauthenticated server calls rejected (401).
 - [ ] Publish Phase 1 to the public URL (app stays login-protected).
 - [ ] Phase 2 (ON HOLD pending Compliance approval — plan saved in .lovable/plan.md): prospect signing flow with 6-digit email code gate + audit trail + signed PDF; mandatory revenue calculator before sending; Salesforce sync (stage "Proposal Sent"→"Closed Won/Signed" + Opportunity Amount); post-signing redirect to MSP account signup. Blocked on: Compliance approval, sender email domain, Salesforce connector, signup URLs.
+
+## Open (3 Dec 2026)
+- [ ] Semi-blended card pricing on POS (waiting on answer)
+- [ ] French as third proposal language (waiting on answer)
+- [ ] New document type: POS Terminal Order form (from Sunmi partners PDF) (waiting on answer)
