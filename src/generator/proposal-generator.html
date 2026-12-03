@@ -478,6 +478,29 @@ function orderState(){
   return O;
 }
 function orderTotal(O){ return Object.values(O.q).reduce((a,n)=>a+(+n||0),0); }
+function orderTo(){ try{ return localStorage.getItem('mspOrderTo')||''; }catch(_){ return ''; } }
+function sendOrderMail(){
+  const O=orderState();
+  const lines=[];
+  ORDER_MODELS.forEach(m=>{
+    const n=+(O.q[m.k]||0); if(n) lines.push(`- ${m.name}: ${n}`);
+    m.acc.forEach((a,j)=>{ const k=+(O.q[m.k+'.'+j]||0); if(k) lines.push(`- ${m.name} – ${a}: ${k}`); });
+  });
+  const acc=(nm,no)=>[nm,no].filter(Boolean).join(' – ')||'-';
+  const subject=`POS Terminal Order – ${O.partnerName||'partner'}${O.partnerNo?' ('+O.partnerNo+')':''}`;
+  const body=[ 'Hallo,','', 'Hierbij de POS terminal bestelling (PDF in de bijlage).','',
+    `Partner: ${acc(O.partnerName,O.partnerNo)}`,
+    `Reseller van partner: ${acc(O.resellerName,O.resellerNo)}`,
+    `Verzendadres: ${O.address||'Opgeslagen adres in MyParcel'}`,
+    O.ref?`Referentie: ${O.ref}`:'', '',
+    'Bestelling:', ...(lines.length?lines:['- (geen aantallen ingevuld)']), `Totaal: ${orderTotal(O)} stuks`,
+    O.notes?`\nOpmerkingen: ${O.notes}`:'', '', 'Met vriendelijke groet,' ].filter(x=>x!=='').join('\r\n').replace('Bestelling:','\r\nBestelling:').replace('Met vriendelijke groet,','\r\nMet vriendelijke groet,');
+  const to=(document.getElementById('orderTo')||{}).value||orderTo();
+  document.getElementById('vecBtn').click();   // download the PDF to attach
+  const a=document.createElement('a');
+  a.href=`mailto:${encodeURIComponent(to.trim()).replace(/%40/g,'@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  document.body.appendChild(a); setTimeout(()=>{ a.click(); a.remove(); },400);
+}
 function renderOrderSidebar(sb){
   const O=orderState();
   const f=(k,l,ph)=>`<div class="fld"><label>${l}</label><input data-of="${k}" value="${esc(O[k])}" placeholder="${ph||''}"></div>`;
@@ -493,11 +516,17 @@ function renderOrderSidebar(sb){
     m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j, a, false, true); });
   });
   h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div>
+    <h3>Versturen</h3>
+    <div class="fld"><label>Aan (e-mailadres)</label><input type="email" id="orderTo" value="${esc(orderTo())}" placeholder="naam@multisafepay.com"></div>
+    <button type="button" class="btn primary" id="orderSend" style="width:100%;justify-content:center">Nu versturen</button>
+    <div class="hint">De PDF wordt gedownload en Outlook opent met een ingevulde e-mail. Voeg de gedownloade PDF als bijlage toe en klik op Verzenden.</div>
     <div class="hint">Je kunt alle velden ook direct in het document invullen. Het formulier bevat geen prijzen.</div>`;
   sb.innerHTML=h;
   sb.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{ O[el.dataset.of]=el.value; renderPreview(); }));
   const setQ=(k,n)=>{ n=Math.max(0,parseInt(n)||0); if(n) O.q[k]=n; else delete O.q[k]; };
   sb.querySelectorAll('[data-oq]').forEach(el=>el.addEventListener('input',()=>{ setQ(el.dataset.oq, el.value); const t=sb.querySelector('.otot'); if(t) t.textContent=orderTotal(O)+' stuks'; renderPreview(); }));
+  sb.querySelector('#orderTo').addEventListener('input',e=>{ try{ localStorage.setItem('mspOrderTo', e.target.value.trim()); }catch(_){} });
+  sb.querySelector('#orderSend').addEventListener('click',()=>sendOrderMail());
   sb.querySelectorAll('[data-qd]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.qd; setQ(k,(+(O.q[k]||0))+(+b.dataset.d)); renderOrderSidebar(sb); renderPreview(); }));
 }
 function pgOrder(){
