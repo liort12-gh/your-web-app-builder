@@ -478,23 +478,12 @@ function orderState(){
   return O;
 }
 function orderTotal(O){ return Object.values(O.q).reduce((a,n)=>a+(+n||0),0); }
-function orderTo(){ try{ return localStorage.getItem('mspOrderTo')||''; }catch(_){ return ''; } }
+const ORDER_DEFAULT_TO='request-pos@multisafepay.com';
+function orderTo(){ try{ return localStorage.getItem('mspOrderTo')||ORDER_DEFAULT_TO; }catch(_){ return ORDER_DEFAULT_TO; } }
 function sendOrderMail(){
   const O=orderState();
-  const lines=[];
-  ORDER_MODELS.forEach(m=>{
-    const n=+(O.q[m.k]||0); if(n) lines.push(`- ${m.name}: ${n}`);
-    m.acc.forEach((a,j)=>{ const k=+(O.q[m.k+'.'+j]||0); if(k) lines.push(`- ${m.name} – ${a}: ${k}`); });
-  });
-  const acc=(nm,no)=>[nm,no].filter(Boolean).join(' – ')||'-';
-  const subject=`POS Terminal Order – ${O.partnerName||'partner'}${O.partnerNo?' ('+O.partnerNo+')':''}`;
-  const body=[ 'Hallo,','', 'Hierbij de POS terminal bestelling (PDF in de bijlage).','',
-    `Partner: ${acc(O.partnerName,O.partnerNo)}`,
-    `Reseller van partner: ${acc(O.resellerName,O.resellerNo)}`,
-    `Verzendadres: ${O.address||'Opgeslagen adres in MyParcel'}`,
-    O.ref?`Referentie: ${O.ref}`:'', '',
-    'Bestelling:', ...(lines.length?lines:['- (geen aantallen ingevuld)']), `Totaal: ${orderTotal(O)} stuks`,
-    O.notes?`\nOpmerkingen: ${O.notes}`:'', '', 'Met vriendelijke groet,' ].filter(x=>x!=='').join('\r\n').replace('Bestelling:','\r\nBestelling:').replace('Met vriendelijke groet,','\r\nMet vriendelijke groet,');
+  const subject=`POS Order voor ${O.partnerName||'partner'}${O.partnerNo?', '+O.partnerNo:''}`;
+  const body='Hi team,\r\n\r\nZouden jullie de POS order in de bijlage kunnen verwerken aub? Dank!';
   const to=(document.getElementById('orderTo')||{}).value||orderTo();
   document.getElementById('vecBtn').click();   // download the PDF to attach
   const a=document.createElement('a');
