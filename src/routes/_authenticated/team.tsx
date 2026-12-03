@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
+import { FeedbackReview } from "@/components/feedback/FeedbackReview";
 import type { MemberStatus } from "@/lib/team.functions";
 import { listTeam, setMemberStatus, transferOwnership } from "@/lib/team.functions";
 
@@ -135,6 +136,8 @@ function TeamPage() {
           </article>
         ))}
       </div>
+
+      {!isError && <FeedbackReview />}
     </main>
   );
 }

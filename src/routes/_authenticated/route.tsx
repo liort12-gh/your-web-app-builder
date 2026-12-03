@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 
+import { FeedbackButton } from "@/components/feedback/FeedbackButton";
+import { OwnerFeedbackBell } from "@/components/feedback/OwnerFeedbackBell";
 import { getMyAccess, setMyFullName } from "@/lib/team.functions";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -88,8 +90,10 @@ function Shell({
               Team
             </Link>
           )}
+          {email && <FeedbackButton />}
         </nav>
         <div className="flex items-center gap-3">
+          {isOwner && <OwnerFeedbackBell />}
           {email && <span className="text-xs text-muted-foreground">{email}</span>}
           <button
             onClick={signOut}

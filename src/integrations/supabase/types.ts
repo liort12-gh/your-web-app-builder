@@ -91,6 +91,55 @@ export type Database = {
         }
         Relationships: []
       }
+      tool_feedback: {
+        Row: {
+          author_email: string
+          author_name: string | null
+          context: string | null
+          created_at: string
+          follow_up: string | null
+          id: string
+          owner_seen: boolean
+          reply: string | null
+          solves_text: string
+          status: string
+          updated_at: string
+          user_id: string
+          what_text: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_email: string
+          author_name?: string | null
+          context?: string | null
+          created_at?: string
+          follow_up?: string | null
+          id?: string
+          owner_seen?: boolean
+          reply?: string | null
+          solves_text: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          what_text: string
+        }
+        Update: {
+          author_email?: string
+          author_name?: string | null
+          context?: string | null
+          created_at?: string
+          follow_up?: string | null
+          id?: string
+          owner_seen?: boolean
+          reply?: string | null
+          solves_text?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          what_text?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
