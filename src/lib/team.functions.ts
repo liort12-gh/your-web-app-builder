@@ -42,11 +42,8 @@ export const getMyAccess = createServerFn({ method: "POST" })
       };
     }
 
-    // First ever member becomes the application owner. No email is hard-coded.
-    const { count } = await supabaseAdmin
-      .from("team_members")
-      .select("user_id", { count: "exact", head: true });
-    const bootstrap = (count ?? 0) === 0;
+    // New accounts always start pending; the owner already exists and must approve.
+    const bootstrap = false;
 
     const row = {
       user_id: userId,
