@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { accessRequestError } from "@/lib/access-request-errors";
 
 export const Route = createFileRoute("/request-access")({
   head: () => ({
@@ -52,7 +54,7 @@ function RequestAccessPage() {
     });
     setBusy(false);
     if (signUpError) {
-      setError("Aanvraag kon niet worden verstuurd. Probeer het later opnieuw.");
+      setError(accessRequestError(signUpError));
       return;
     }
     setDone(true);
@@ -107,10 +109,17 @@ function RequestAccessPage() {
                   type="password"
                   required
                   autoComplete="new-password"
+                  aria-describedby="password-help"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
+                <p id="password-help" className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Minimaal 8 tekens. Kies bij voorkeur 12 of meer tekens, bijvoorbeeld een
+                  wachtwoordzin met meerdere willekeurige woorden. Gebruik een uniek wachtwoord
+                  dat u nergens anders gebruikt. Veelgebruikte wachtwoorden en wachtwoorden uit
+                  bekende datalekken worden geweigerd, ook als ze lang genoeg zijn.
+                </p>
               </div>
               <div>
                 <label htmlFor="password-confirm" className="block text-xs font-semibold text-foreground">
@@ -127,15 +136,15 @@ function RequestAccessPage() {
                 />
               </div>
 
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-              <button
+              <Button
                 type="submit"
                 disabled={busy}
                 className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
               >
                 {busy ? "Versturen…" : "Aanvraag versturen"}
-              </button>
+              </Button>
             </form>
             <p className="mt-5 text-sm text-muted-foreground">
               Al toegang?{" "}
