@@ -222,7 +222,6 @@ h3.posh{font-size:10pt;font-weight:700;margin:3mm 0 1.5mm}
 .ptable.pos .tot td{background:#E2E6E9;padding:1.6mm 2mm;font-size:8.6pt}
 .ptable.pos .tot .lbl{text-align:right;font-weight:700}
 .ptable.pos .tot .val{text-align:right;font-weight:700;font-size:9.6pt;white-space:nowrap}
-.nieuw{color:var(--msp-pink);font-style:italic;font-weight:500;margin-left:1mm}
 .posnote{font-size:6.6pt;line-height:1.45;color:var(--msp-pink);margin:0 0 2.5mm}
 /* safety valve when content still runs long */
 .pospage.xtight .ptable.pos .m td{padding:0.7mm 2mm}
@@ -1383,7 +1382,7 @@ function pgPosOnly(){
     const q=+(S.qty[i]||0);
     if(any && q<=0) return;
     const t=hwTarief(r);
-    hw+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="hw.${i}.name">${esc(r.name)}${r.nieuw?'<span class="nieuw">Nieuw</span>':''}</td>`+
+    hw+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="hw.${i}.name">${esc(r.name)}</td>`+
         `<td class="pr2 qtycell">${any?q:''}</td>`+
         `<td class="pr2 posval" contenteditable data-posman="${i}">${esc(t)}</td></tr>`;
   });
@@ -1420,7 +1419,7 @@ function pgPos(){
   P.hw.forEach((r,i)=>{
     if(r.on===false) return;
     const t=hwTarief(r);
-    hw+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="hw.${i}.name">${esc(r.name)}${r.nieuw?'<span class="nieuw">Nieuw</span>':''}</td>`+
+    hw+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="hw.${i}.name">${esc(r.name)}</td>`+
         (disc?`<td class="pr2 posval${posGray(r.def)}" contenteditable data-pos="hw.${i}.def">${esc(r.def)}</td>`+
         `<td class="pr2 posval${posGray(t)}" contenteditable data-posman="${i}">${esc(t)}</td></tr>`
         :`<td class="pr2"></td><td class="pr2 posval${posGray(r.def)}" contenteditable data-pos="hw.${i}.def">${esc(r.def)}</td></tr>`);
@@ -1618,7 +1617,7 @@ function renderPreview(){
     if(isVal) el.addEventListener('focus',()=>{ const t=el.textContent.trim();
       if(PH.test(t) || t===''){ const lv=linked()?linkedRate('pos'):''; el.textContent=lv||''; } else if(pmL) el.textContent=icStrip(t); });
     el.addEventListener('blur',()=>{
-      let v=el.dataset.pos.endsWith('.name')?el.textContent.replace(/Nieuw$/,'').trim():el.textContent.trim();
+      let v=el.textContent.trim();
       if(isVal && v==='' && linked()){ const lv=linkedRate('pos'); if(lv) v=lv; }
       if(isVal && v===''){ v=NVT(); el.textContent=v; el.classList.add('poa'); setPosPath(el.dataset.pos, v); return; }
       else if(isVal){ v=icStrip(v); const f=v.split('+').map(p=>{ p=p.trim(); return (/^\d/.test(p) && !/%/.test(p)) ? euroFmt(p,3) : p; }).join(' + '); if(f!==v) v=f;
