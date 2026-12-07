@@ -204,6 +204,8 @@ h2.sec.center{text-align:center}
 .ptable .thead td.oldh{color:#8A97A0}
 .ptable .thead td.stfh{white-space:normal;line-height:1.25;min-width:21mm}
 .ptable .m .pr.stf{min-width:21mm}
+.ptable .stfsub .nm.stfnm{padding-left:4mm;color:#5b6770;font-size:7.6pt;font-weight:400}
+.ptable .stfsub .nm.stfnm::before{content:'\21B3  '}
 .ptable .m .pr.old{color:#8A97A0;font-weight:500}
 .ptable .m .pr.old.poa{color:var(--muted)}
 .ptable tbody.grp{border-top:2mm solid transparent}
@@ -657,7 +659,9 @@ function defaultState(dt, lang){
     staffel: false,     // partner: extra rate columns (staffel 2 + 3)
     txOnPage: false,    // true = transaction fee only on the financial page, not added to the ECOM rates
     txPerMethod: false, // true = no global transaction fee; fixed component sits on each payment method
-    staffelN: 3,        // number of staffels shown: 2 or 3
+    staffelN: 3,
+    stfMode: 'rows',    // 'rows' = extra rows under selected methods; missing (older saves) = columns for all
+    stfSel: {},         // rows mode: selected methods 'e.<row>' / 'p.<list>.<row>'        // number of staffels shown: 2 or 3
     stfLabels: null,    // custom column headers, null = default
     stf: {},            // staffel cell values: 'e.<row>.<n>' (ECOM), 'p.<list>.<row>.<n>' (POS)
     vergelijk: false,   // merchant: toon kolom met huidige tarieven
@@ -741,10 +745,12 @@ function renderSidebar(){
     <h3>Transactiekosten</h3>
     ${[['standard','Opgeteld bij elk tarief (standaard)'],['page','Alleen op de financiële pagina'],['permethod','Vaste kosten per betaalmethode']].map(([v,t])=>`<label class="chk"><input type="radio" name="txMode" value="${v}" ${txMode()===v?'checked':''}> ${t}</label>`).join('')}
     <div class="hint">Standaard: de transactiekosten staan op de financiële pagina en zijn al opgeteld bij elk tarief in de ECOM-tabel. Alleen op de financiële pagina: de ECOM-tabel toont de tarieven zonder transactiekosten. Vaste kosten per betaalmethode: de aparte transactiekosten verdwijnen van de financiële pagina en het vaste bedrag staat bij elke betaalmethode (bijv. een eigen vast bedrag per kaarttype); de getoonde tarieven blijven bij het aanzetten gelijk.</div>`:''}
-  ${isP?`<h3>Staffel</h3><label class="chk"><input type="checkbox" id="stfOn" ${S.staffel?'checked':''}> Extra staffelkolommen</label>
+  ${isP?`<h3>Staffel</h3><label class="chk"><input type="checkbox" id="stfOn" ${S.staffel?'checked':''}> Staffels tonen</label>
+    ${S.staffel?`<div class="fld" style="margin-top:6px"><label>Weergave</label><select id="stfMode"><option value="rows" ${S.stfMode==='rows'?'selected':''}>Extra rijen, alleen gekozen betaalmethoden</option><option value="cols" ${S.stfMode!=='rows'?'selected':''}>Extra kolommen, alle betaalmethoden</option></select></div>`:''}
     ${S.staffel?`<div class="fld" style="margin-top:6px"><label>Aantal staffels</label><select id="stfN"><option value="2" ${stfCount()===2?'selected':''}>2 staffels</option><option value="3" ${stfCount()===3?'selected':''}>3 staffels</option></select></div>`:''}
-    ${S.staffel?[0,1,2].slice(0,stfCount()).map(n=>`<div class="fld" style="margin-top:6px"><label>Koptekst kolom ${n+1}</label><input data-stfl="${n}" value="${esc(stfLabel(n))}"></div>`).join(''):''}
-    <div class="hint">Zet bij ECOM en POS payments 2 of 3 staffelkolommen neer (staffel 1 is het huidige tarief). Vul per betaalmethode het tarief in door in de tabel op de streep te klikken. Typ de volumegrens gerust in de kop, bijv. "Staffel 2 (&gt; € 1 mln p.j.)". Visa, Mastercard en Maestro blijven per staffel gelijk.</div>`:''}
+    ${S.staffel?[0,1,2].slice(0,stfCount()).map(n=>(S.stfMode==='rows'&&n===0)?'':`<div class="fld" style="margin-top:6px"><label>${S.stfMode==='rows'?'Naam rij':'Koptekst kolom'} ${n+1}</label><input data-stfl="${n}" value="${esc(stfLabel(n))}"></div>`).join(''):''}
+    <div class="hint">Zet bij ECOM en POS payments 2 of 3 staffelkolommen neer (staffel 1 is het huidige tarief). Vul per betaalmethode het tarief in door in de tabel op de streep te klikken. Typ de volumegrens gerust in de kop, bijv. "Staffel 2 (&gt; € 1 mln p.j.)". Visa, Mastercard en Maestro blijven per staffel gelijk.</div>
+    ${S.staffel&&S.stfMode==='rows'?stfSelList():''}`:''}
   <h3>Pagina's</h3>`;
   const pageDefs = S.docType==='pos'
     ? [['cover','Voorblad'],['pos','Offerte POS hardware'],['sig','Ondertekening']]
@@ -798,6 +804,9 @@ function renderSidebar(){
   const stfEl=sb.querySelector('#stfOn');
   if(stfEl) stfEl.addEventListener('change',()=>{ S.staffel=stfEl.checked; renderSidebar(); renderPreview(); });
   const stfNEl=sb.querySelector('#stfN');
+  const stfMEl=sb.querySelector('#stfMode');
+  if(stfMEl) stfMEl.addEventListener('change',()=>{ S.stfMode=stfMEl.value; if(!S.stfSel) S.stfSel={}; renderSidebar(); renderPreview(); });
+  sb.querySelectorAll('input[data-stfsel]').forEach(el=>el.addEventListener('change',()=>{ if(!S.stfSel) S.stfSel={}; if(el.checked) S.stfSel[el.dataset.stfsel]=true; else delete S.stfSel[el.dataset.stfsel]; renderPreview(); }));
   if(stfNEl) stfNEl.addEventListener('change',()=>{ S.staffelN=+stfNEl.value; renderSidebar(); renderPreview(); });
   sb.querySelectorAll('input[data-stfl]').forEach(el=>el.addEventListener('input',()=>{ const n=+el.dataset.stfl; if(!S.stfLabels) S.stfLabels=[null,null,null]; S.stfLabels[n]=el.value.trim()||null; renderPreview(); }));
   sb.querySelectorAll('input[name="txMode"]').forEach(el=>el.addEventListener('change',()=>{ if(!el.checked) return; setTxMode(el.value); renderSidebar(); renderPreview(); }));
@@ -1170,6 +1179,21 @@ function stfCell(k, eligible, cls){
   const v=(S.stf&&S.stf[k])||'';
   return `<td class="${cls}${v?'':' poa'}" contenteditable data-stf="${k}" data-stfic="${eligible?1:0}">${esc(stfDisp(k,eligible))}</td>`;
 }
+function stfRowsOn(){ return stfOn() && S.stfMode==='rows'; }
+function stfColsOn(){ return stfOn() && S.stfMode!=='rows'; }
+function stfSelOn(k){ return !!(S.stfSel && S.stfSel[k]); }
+function stfSubRows(k, eligible, emptyCols, cls){
+  return [1,2].slice(0,stfCount()-1).map(n=>`<tr class="m stfsub"><td class="ic"></td><td class="nm stfnm" contenteditable data-stflabel="${n}">${esc(stfLabel(n))}</td>${'<td class="pr2"></td>'.repeat(emptyCols)}${stfCell(`${k}.${n}`, eligible, cls)}</tr>`).join('');
+}
+function stfSelList(){
+  const box=(k,name)=>`<label class="chk"><input type="checkbox" data-stfsel="${k}" ${stfSelOn(k)?'checked':''}> ${esc(name)}</label>`;
+  let h='<div class="fld" style="margin-top:8px"><label>Staffel voor betaalmethoden</label>';
+  if(S.showEcom!==false){ h+='<div class="hint" style="margin:4px 0 2px">ECOM</div>'; S.rows.forEach((r,i)=>{ if(r.on && rowVisible(r)) h+=box('e.'+i, r.name); }); }
+  if(S.pages && S.pages.pos && S.pos){ [['dom','POS debit domestic'],['nondom','POS debit'],['credit','POS credit']].forEach(([key,t])=>{
+    const list=S.pos[key]||[]; const idx=(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).filter(i=>list[i].on!==false && rowVisible(list[i]));
+    if(!idx.length) return; h+=`<div class="hint" style="margin:6px 0 2px">${t}</div>`; idx.forEach(i=>{ h+=box(`p.${key}.${i}`, list[i].name); }); }); }
+  return h+'<div class="hint">Onder elke gekozen betaalmethode komen extra rijen met de staffeltarieven.</div></div>';
+}
 function stfCount(){ return S.staffelN===2 ? 2 : 3; }
 function stfHead(tag, extra){ return [0,1,2].slice(0,stfCount()).map(n=>`<${tag} class="${extra}" contenteditable data-stflabel="${n}">${esc(stfLabel(n))}</${tag}>`).join(''); }
 
@@ -1184,7 +1208,7 @@ function pgTabel(){
     g.rows.push(r);
   }
   const cmp = S.docType==='merchant' && S.vergelijk;
-  const stf = stfOn();
+  const stf = stfColsOn(), stfR = stfRowsOn();
   const cols = cmp?4:(stf?2+stfCount():3);
   const theadHtml=`<thead class="thead"><tr><td></td><td></td>`+
     (cmp?`<td class="oldh" contenteditable data-cmplabel>${esc(S.vergelijkLabel||L('Huidig tarief','Current rate'))}</td>`:'')+
@@ -1198,7 +1222,8 @@ function pgTabel(){
       b+=`<tr class="m"><td class="ic"><img src="${A[r.key]||''}" onerror="this.style.display='none'"></td><td class="nm" contenteditable>${esc(r.name)}</td>`+
          (cmp?`<td class="pr old${oud?'':' poa'}" contenteditable data-oud="${i}">${esc(oud||'\u2014')}</td>`:'')+
          `<td class="pr ${poa?'poa':''}" contenteditable data-price="${i}">${esc(ecomDisp(r))}</td>`+
-         (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`e.${i}.${n}`, ICPP_ECOM.includes(r.key), 'pr stf')).join(''):'')+`</tr>`;
+         (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`e.${i}.${n}`, ICPP_ECOM.includes(r.key), 'pr stf')).join(''):'')+`</tr>`+
+         ((stfR&&stfSelOn('e.'+i))?stfSubRows('e.'+i, ICPP_ECOM.includes(r.key), 0, 'pr'):'');
     }
     bodies+=`<tbody class="grp">${b}</tbody>`;
   }
@@ -1434,12 +1459,13 @@ function pgPos(){
     ttp+=`<tr class="m"><td class="ic">${PHONE_SVG}</td><td class="nm" contenteditable data-pos="ttp.${i}.name">${esc(r.name)}</td><td class="pr2"></td>`+
         `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="ttp.${i}.val">${esc(r.val)}</td></tr>`;
   });
-  const stf=stfOn();
+  const stf=stfColsOn(), stfR=stfRowsOn();
   const payRows=(list,key,icon)=>(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).map(i=>{ const r=list[i]; return (r.on===false || !rowVisible(r)) ? '' :
     `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
     (stf?'':`<td class="pr2"></td>`)+
     `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="${key}.${i}.val">${esc(icSfx(r.val, icPosOk(key,r)))}</td>`+
-    (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`; }).join('');
+    (stf?[1,2].slice(0,stfCount()-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`+
+    ((stfR&&stfSelOn(`p.${key}.${i}`))?stfSubRows(`p.${key}.${i}`, icPosOk(key,r), 1, 'pr2 posval'):''); }).join('');
   const payTable=(label,list,key,icon)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
       ${stf?`<tr class="phead"><td colspan="2" contenteditable>${label}</td>${stfHead('td','vh')}</tr>`:posHead(label,'',L('Tarief','Rate'))}
       ${payRows(list,key,icon)}
