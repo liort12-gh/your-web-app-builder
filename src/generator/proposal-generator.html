@@ -317,6 +317,8 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
 :root[data-theme="dark"]{--bg:#1B2530}
 </style>
 <style id="tplNewCss">
+#preview2 [contenteditable]:hover{outline:1.5px dashed #9BD9F5;outline-offset:2px;border-radius:2px}#preview2 [contenteditable]:focus{outline:1.5px solid #00A6E4;outline-offset:2px;border-radius:2px}
+@media print{#preview2 [contenteditable]:hover,#preview2 [contenteditable]:focus{outline:none}}
 #preview2 .np, #preview2 .np *{box-sizing:border-box;margin:0;padding:0}
 #preview2 .np{width:210mm;height:297mm;font-family:Inter,Arial;flex-shrink:0;background:#fff;box-shadow:0 10px 40px rgba(11,37,56,.12);position:relative;padding:0 60px;overflow:hidden}
 #preview2 .np .bar{height:5px;background:linear-gradient(90deg,#0B2538,#00A6E4);margin:0 -60px}
@@ -1808,7 +1810,18 @@ function relocalize(from,to){
 /* ---------- new proposal template (test): rebuilt from the classic pages, in the same order ---------- */
 function tplNew(){ return S.tpl==='nieuw' && S.docType!=='order'; }
 function previewPages(){ return [...document.querySelectorAll(tplNew()?'#preview2 .np':'#preview .page')]; }
-let _ntTimer=null;
+let _ntTimer=null, _ntED=[];
+// edits typed in the new-style preview are written into the classic source element, so state, save and positional capture stay on one path
+document.addEventListener('focusout',ev=>{
+  const el=ev.target; if(!el||!el.closest||!el.closest('#preview2')||!el.dataset||el.dataset.ek===undefined) return;
+  const src=_ntED[+el.dataset.ek]; if(!src||!src.isConnected) return;
+  const up=getComputedStyle(el).textTransform==='uppercase';
+  if(el.innerHTML===el.dataset.ov) return;
+  if(el.dataset.mode==='t'){ const t=el.textContent.replace(/\s+/g,' ').trim(); if(up&&t===src.textContent.replace(/\s+/g,' ').trim().toUpperCase()) return; src.textContent=t; }
+  else { const c=el.cloneNode(true); c.querySelectorAll('[data-ek]').forEach(x=>{x.removeAttribute('data-ek');x.removeAttribute('data-ov');}); src.innerHTML=c.innerHTML; }
+  src.dispatchEvent(new Event('input',{bubbles:true})); src.dispatchEvent(new Event('blur')); src.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));
+  scheduleNewTpl();
+});
 function scheduleNewTpl(){
   document.body.classList.toggle('tpl-new', tplNew());
   clearTimeout(_ntTimer);
@@ -1819,6 +1832,11 @@ function renderNewTpl(){
   const root=document.getElementById('preview2'); if(!root||!tplNew()) return;
   const P=[...document.querySelectorAll('#preview .page')];
   const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
+  // in-document editing: each editable copy points back at its classic source element
+  const ED=_ntED=[];
+  const srcEd=el=>{ if(!el) return null; if(el.isContentEditable&&el.getAttribute('contenteditable')!==null) return el; const c=el.querySelectorAll('[contenteditable]'); return (c.length===1&&T(c[0])===T(el))?c[0]:null; };
+  const E=el=>{ const s=srcEd(el); if(!s) return ''; ED.push(s); return ` contenteditable data-ek="${ED.length-1}" data-mode="t"`; };
+  const snap=(el,prop)=>{ const list=[...(el.matches('[contenteditable]')?[el]:[]),...el.querySelectorAll('[contenteditable]')]; list.forEach(x=>{ ED.push(x); x.setAttribute('data-ek',ED.length-1); }); const h=el[prop]; list.forEach(x=>x.removeAttribute('data-ek')); return h; };
   const isP=S.docType==='partner';
   const co=esc(S.fields.bedrijf||'');
   const docName=T(P[0]&&P[0].querySelector('.pfoot span'))||T(document.querySelector('#preview .pfoot span'))||L('Voorstel','Proposal','Proposition');
@@ -1827,18 +1845,19 @@ function renderNewTpl(){
   function table(tb){
     const rows=[...tb.querySelectorAll('tr')];
     const hdr=rows.find(r=>r.matches('thead tr,.phead'));
-    const M=rows.filter(r=>r!==hdr).map(r=>{ const tds=[...r.children]; if(r.classList.contains('cat')) return {cat:T(tds[0])};
+    const M=rows.filter(r=>r!==hdr).map(r=>{ const tds=[...r.children]; if(r.classList.contains('cat')) return {cat:T(tds[0]),ce:E(tds[0])};
       const ic=r.querySelector('td.ic'); const nm=r.querySelector('td.nm')||tds.find(t=>!t.classList.contains('ic'));
-      return {ic,nm:esc(T(nm)),vals:tds.filter(t=>t!==ic&&t!==nm).map(T),sub:r.classList.contains('stfsub'),tot:r.classList.contains('tot')}; });
+      const vt=tds.filter(t=>t!==ic&&t!==nm);
+      return {ic,nm:esc(T(nm)),ne:E(nm),vals:vt.map(T),ve:vt.map(E),sub:r.classList.contains('stfsub'),tot:r.classList.contains('tot')}; });
     const H=hdr?[...hdr.children]:[];
     const inThead=hdr&&hdr.closest('thead');
-    const hn=inThead?'':T(H[0]); const hv=(inThead?H.slice(2):H.slice(1)).map(T);
+    const hn=inThead?'':T(H[0]); const hne=inThead?'':E(H[0]); const HV=inThead?H.slice(2):H.slice(1); const hv=HV.map(T), hve=HV.map(E);
     const n=Math.max(hv.length,...M.filter(m=>m.vals).map(m=>m.vals.length));
     const keep=[...Array(n).keys()].filter(i=>(hv[i]||'')!==''||M.some(m=>m.vals&&(m.vals[i]||'')!==''));
-    let h=`<table><tr><th>${esc(hn||L('Betaalmethode','Payment method','Moyen de paiement'))}</th>${keep.map(i=>`<th>${esc(hv[i]||'')}</th>`).join('')}</tr>`;
-    M.forEach(m=>{ if(m.cat!==undefined){ h+=`<tr class="cat"><td colspan="${keep.length+1}">${esc(m.cat)}</td></tr>`; return; }
-      if(m.tot){ h+=`<tr><td class="nm" style="font-weight:800">${m.nm}</td>${keep.map(i=>`<td class="pc" style="font-weight:800">${esc(m.vals[i]||'')}</td>`).join('')}</tr>`; return; }
-      h+=`<tr${m.sub?' class="sub"':''}><td${m.sub?' class="t"':''}>${m.sub?'\u2514 ':logo(m.ic)}<span class="nm">${m.nm}</span></td>${keep.map(i=>`<td>${price(m.vals[i])}</td>`).join('')}</tr>`; });
+    let h=`<table><tr><th${hn?hne:''}>${esc(hn||L('Betaalmethode','Payment method','Moyen de paiement'))}</th>${keep.map(i=>`<th${hve[i]||''}>${esc(hv[i]||'')}</th>`).join('')}</tr>`;
+    M.forEach(m=>{ if(m.cat!==undefined){ h+=`<tr class="cat"><td colspan="${keep.length+1}"><span${m.ce}>${esc(m.cat)}</span></td></tr>`; return; }
+      if(m.tot){ h+=`<tr><td class="nm" style="font-weight:800"${m.ne}>${m.nm}</td>${keep.map(i=>`<td class="pc" style="font-weight:800"${m.ve[i]||''}>${esc(m.vals[i]||'')}</td>`).join('')}</tr>`; return; }
+      h+=`<tr${m.sub?' class="sub"':''}><td${m.sub?' class="t"':''}>${m.sub?'\u2514 ':logo(m.ic)}<span class="nm"${m.ne}>${m.nm}</span></td>${keep.map(i=>m.ve[i]?`<td><span${m.ve[i]}>${esc(m.vals[i]||'')}</span></td>`:`<td>${price(m.vals[i])}</td>`).join('')}</tr>`; });
     return h+'</table>';
   }
   const logical=[]; let cover=null, sig=null;
@@ -1846,30 +1865,30 @@ function renderNewTpl(){
     if(pg.classList.contains('cover')){ cover=pg; return; }
     if(pg.classList.contains('sig')){ sig=pg; return; }
     const h2=pg.querySelector('h2'); const lead=pg.querySelector('p.lead');
-    const LG={h1:esc(T(h2)),lead:lead?esc(T(lead)):'',blocks:[]};
+    const LG={h1:esc(T(h2)),h1e:E(h2),lead:lead?esc(T(lead)):'',leade:E(lead),blocks:[]};
     if(pg.classList.contains('legal')){
-      LG.eb=L('Overeenkomst','Agreement','Contrat'); LG.legal=pg.querySelector('.legalbody').innerHTML;
-      pg.querySelectorAll('.pad > p').forEach(p=>{ if(p!==lead) LG.blocks.push(`<p class="note">${p.innerHTML}</p>`); });
+      LG.eb=L('Overeenkomst','Agreement','Contrat'); LG.legal=snap(pg.querySelector('.legalbody'),'innerHTML');
+      pg.querySelectorAll('.pad > p').forEach(p=>{ if(p!==lead) LG.blocks.push(`<p class="note"${E(p)}>${p.innerHTML}</p>`); });
     } else if(pg.querySelector('.feeitem')){
       LG.eb=L('Financieel','Financial','Financier');
       const cols=[...pg.querySelectorAll('.finwrap > div')];
       let g='<div class="g2" style="margin-top:20px">';
-      (cols.length?cols:[pg]).forEach(c=>{ const hd=c.querySelector('.cyansub'); g+='<div>'+(hd?`<div class="eb" style="margin:0 0 4px">${esc(T(hd))}</div>`:'')+[...c.querySelectorAll('.feeitem')].map(f=>{ const t=f.querySelector('.top').children; return `<div class="fee"><span>${esc(T(t[0]))}<em>${esc(T(f.querySelector('.desc')))}</em></span><span>${esc(T(t[1]))}</span></div>`; }).join('')+'</div>'; });
+      (cols.length?cols:[pg]).forEach(c=>{ const hd=c.querySelector('.cyansub'); g+='<div>'+(hd?`<div class="eb" style="margin:0 0 4px">${esc(T(hd))}</div>`:'')+[...c.querySelectorAll('.feeitem')].map(f=>{ const t=f.querySelector('.top').children; const ds=f.querySelector('.desc'); return `<div class="fee"><span><span${E(t[0])}>${esc(T(t[0]))}</span><em${E(ds)}>${esc(T(ds))}</em></span><span${E(t[1])}>${esc(T(t[1]))}</span></div>`; }).join('')+'</div>'; });
       LG.blocks.push(g+'</div>');
       const nt=pg.querySelector('.notes');
       if(nt){ const src=nt.querySelector('[data-notes]')||nt; const tmp=document.createElement('div'); tmp.innerHTML=src.innerHTML.replace(/<br\s*\/?>|<\/(div|p|li)>/gi,'\n'); const lines=tmp.textContent.split('\n').map(s=>s.trim()).filter(Boolean);
-        LG.blocks.push(`<div class="eb" style="margin-top:34px">${esc(T(nt.querySelector('h4')))}</div>`);
+        LG.blocks.push(`<div class="eb" style="margin-top:34px"${E(nt.querySelector('h4'))}>${esc(T(nt.querySelector('h4')))}</div>`);
         LG.blocks.push('<div class="card" style="margin-top:10px">'+lines.map(l=>`<div class="ntnote">${esc(l.replace(/^[-\u2022]\s*/,''))}</div>`).join('')+'</div>'); }
     } else if(pg.querySelector('table.ptable')){
       LG.eb=L('Tarieven','Rates','Tarifs');
       [...pg.querySelector('.pad').children].forEach(e=>{
-        if(e.matches('h3.posh')) LG.blocks.push(`<div class="eb" style="margin-top:30px;margin-bottom:10px">${esc(T(e))}</div>`);
+        if(e.matches('h3.posh')) LG.blocks.push(`<div class="eb" style="margin-top:30px;margin-bottom:10px"${E(e)}>${esc(T(e))}</div>`);
         else if(e.matches('table.ptable')) LG.blocks.push(table(e));
-        else if(e.matches('.smallnote,.posnote')) LG.blocks.push(`<p class="note">${e.innerHTML}</p>`);
+        else if(e.matches('.smallnote,.posnote')) LG.blocks.push(`<p class="note">${snap(e,'innerHTML')}</p>`);
       });
     } else {
       LG.eb='MultiSafepay';
-      [...pg.querySelector('.pad').children].forEach(e=>{ if(e===h2||e===lead||e.matches('.plogo,.pfoot')) return; LG.blocks.push(`<div class="t" style="font-size:12px;line-height:1.65;color:#3E4F5E">${e.outerHTML}</div>`); });
+      [...pg.querySelector('.pad').children].forEach(e=>{ if(e===h2||e===lead||e.matches('.plogo,.pfoot')) return; LG.blocks.push(`<div class="t" style="font-size:12px;line-height:1.65;color:#3E4F5E">${snap(e,'outerHTML')}</div>`); });
     }
     // a classic table split over two pages continues the same logical page
     const prev=logical[logical.length-1];
@@ -1880,23 +1899,23 @@ function renderNewTpl(){
   const pages=[];
   const hd=()=>`<div class="bar"></div><div class="hd"><b>MultiSafepay</b><span class="pn"></span></div>`;
   if(cover){
-    const title=esc(T(cover.querySelector('.title h1')));
+    const tEl=cover.querySelector('.title h1'); const title=esc(T(tEl)); const te=E(tEl);
     const subs=[...cover.querySelectorAll('.title p')].map(T).filter(Boolean);
     const d=document.createElement('div'); d.className='np cov';
     const meta=[[L('Gemaakt door','Prepared by','Préparé par'),S.fields.auteur],[L('Datum voorstel','Proposal date','Date de la proposition'),S.fields.datum],[!isP&&S.fields.geldig?L('Geldig tot','Valid until','Valable jusqu\u2019au'):'',S.fields.geldig],[L('Contractperiode','Contract term','Durée du contrat'),S.fields.periode]].filter(m=>m[0]&&m[1]).slice(0,3);
     d.innerHTML=`<div class="bar"></div><div class="orb"></div><div class="hd"><b>MultiSafepay</b><span>${esc(docName)}</span></div>`+
-      `<h2>${title.replace(/ (\S+)$/,' <span>$1</span>')}</h2>`+
+      `<h2${te}>${title.replace(/ (\S+)$/,' <span>$1</span>')}</h2>`+
       (subs.length?`<p class="for" style="margin-top:18px;font-size:13px">${subs.map(esc).join('<br>')}</p>`:'')+
       `<p class="for">${L('Persoonlijk voorstel voor','Personal proposal for','Proposition personnelle pour')}<br><b style="color:#fff;font-size:20px">${co}</b></p>`+
       `<div class="meta">${meta.map(m=>`<div><small>${m[0]}</small>${esc(m[1])}</div>`).join('')}</div>`;
     root.appendChild(d); pages.push(d);
   }
   const LIM=()=>root.querySelector('.np')?root.querySelector('.np').offsetHeight-80:1043;
-  const mk=(LG,first)=>{ const d=document.createElement('div'); d.className='np'; d.innerHTML=hd()+(first?`<div class="eb">${LG.eb}</div><h1>${LG.h1}</h1>${LG.lead?`<p class="lead">${LG.lead}</p>`:''}`:`<div class="eb" style="margin-top:40px">${LG.eb} \u00b7 ${L('vervolg','continued','suite')}</div><div style="height:14px"></div>`); root.appendChild(d); pages.push(d); return d; };
+  const mk=(LG,first)=>{ const d=document.createElement('div'); d.className='np'; d.innerHTML=hd()+(first?`<div class="eb">${LG.eb}</div><h1${LG.h1e||''}>${LG.h1}</h1>${LG.lead?`<p class="lead"${LG.leade||''}>${LG.lead}</p>`:''}`:`<div class="eb" style="margin-top:40px">${LG.eb} \u00b7 ${L('vervolg','continued','suite')}</div><div style="height:14px"></div>`); root.appendChild(d); pages.push(d); return d; };
   const bottom=(pg,el)=>el.offsetTop+el.offsetHeight;
   logical.forEach(LG=>{
     let pg=mk(LG,true);
-    if(LG.legal){ const c=document.createElement('div'); c.className='cols'; c.innerHTML=LG.legal; c.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable')); pg.appendChild(c);
+    if(LG.legal){ const c=document.createElement('div'); c.className='cols'; c.innerHTML=LG.legal; pg.appendChild(c);
       let fs=10.5; while(pg.scrollHeight>pg.offsetHeight-70 && fs>7){ fs-=.25; c.style.fontSize=fs+'px'; c.style.lineHeight='1.5'; } }
     LG.blocks.forEach(bh=>{
       const w=document.createElement('div'); w.innerHTML=bh; pg.appendChild(w);
@@ -1927,6 +1946,7 @@ function renderNewTpl(){
     if(i||!cover) p.insertAdjacentHTML('beforeend',`<div class="ft"><span>MultiSafepay B.V. \u00b7 ${L('Vertrouwelijk','Confidential','Confidentiel')} \u00b7 ${co}</span><span>${pad(i+1)} / ${pad(n)}</span></div>`); });
   // the PDF writer draws raw text, so bake CSS uppercase into the text itself
   root.querySelectorAll('*').forEach(el=>{ if(getComputedStyle(el).textTransform!=='uppercase') return; el.childNodes.forEach(n=>{ if(n.nodeType===3) n.textContent=n.textContent.toUpperCase(); }); });
+  root.querySelectorAll('[data-ek]').forEach(el=>{ el.dataset.ov=el.innerHTML; });
 }
 
 function renderAll(){
