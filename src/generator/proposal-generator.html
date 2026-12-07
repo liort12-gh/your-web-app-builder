@@ -316,6 +316,91 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#1B2530} }
 :root[data-theme="dark"]{--bg:#1B2530}
 </style>
+<style id="tplNewCss">
+#preview2 .np, #preview2 .np *{box-sizing:border-box;margin:0;padding:0}
+#preview2 .np{width:210mm;height:297mm;font-family:Inter,Arial;flex-shrink:0;background:#fff;box-shadow:0 10px 40px rgba(11,37,56,.12);position:relative;padding:0 60px;overflow:hidden}
+#preview2 .np .bar{height:5px;background:linear-gradient(90deg,#0B2538,#00A6E4);margin:0 -60px}
+#preview2 .np .hd{display:flex;justify-content:space-between;align-items:center;padding:28px 0 0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5A6B7C;font-weight:600}
+#preview2 .np .hd b{color:#0B2538;font-size:15px;letter-spacing:-.01em;text-transform:none;font-weight:800}
+#preview2 .np .eb{margin-top:56px;font-size:10px;letter-spacing:.16em;color:#00A6E4;font-weight:700;text-transform:uppercase}
+#preview2 .np h1{font-size:34px;font-weight:800;color:#0B2538;letter-spacing:-.03em;margin:8px 0 10px}
+#preview2 .np .lead{font-size:13px;color:#5A6B7C;line-height:1.6;max-width:480px;margin-bottom:34px}
+#preview2 .np table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#preview2 .np th{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#0B2538;text-align:right;padding:0 0 10px;border-bottom:1.5px solid #0B2538;font-weight:700}
+#preview2 .np th:first-child{text-align:left}
+#preview2 .np .cat td{padding:26px 0 8px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#5A6B7C;font-weight:700;border-bottom:1px solid #E1E8ED}
+#preview2 .np td{padding:12px 0;border-bottom:1px solid #EEF2F5;font-size:13px;color:#0B2538;text-align:right}
+#preview2 .np td:first-child{text-align:left}
+#preview2 .np .lg{display:inline-flex;width:40px;height:26px;border:1px solid #E5E9EC;border-radius:6px;align-items:center;justify-content:center;font-size:8px;font-weight:800;margin-right:14px;vertical-align:middle;background:#fff}
+#preview2 .np .nm{font-weight:600}
+#preview2 .np .fx{color:#6B7A88;font-weight:500}
+#preview2 .np .pc{font-weight:700}
+#preview2 .np .sub td{padding:7px 0;font-size:12px;color:#5A6B7C;border-bottom:1px solid #F3F6F8}
+#preview2 .np .sub .t{padding-left:54px}
+#preview2 .np .tag{display:inline-block;background:#F3F7FA;color:#0B3652;border-radius:20px;padding:3px 9px;font-size:10px;font-weight:600;margin-left:8px}
+#preview2 .np .note{font-size:10.5px;color:#6B7A88;margin-top:24px;line-height:1.6}
+#preview2 .np .ft{position:absolute;bottom:30px;left:60px;right:60px;display:flex;justify-content:space-between;font-size:10px;color:#8A97A3;border-top:1px solid #EEF2F5;padding-top:12px}
+#preview2 .np.cov{background:#0B2538;color:#fff}
+#preview2 .np.cov .hd{color:#8FB3C9}
+#preview2 .np.cov .hd b{color:#fff}
+#preview2 .np.cov h2{font-size:52px;line-height:1.02;letter-spacing:-.035em;font-weight:800;margin-top:250px}
+#preview2 .np.cov h2 span{color:#00A6E4}
+#preview2 .np.cov .for{margin-top:28px;font-size:15px;color:#B9CCD8;line-height:1.6}
+#preview2 .np .meta{position:absolute;left:60px;right:60px;bottom:80px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #23435A;padding-top:22px}
+#preview2 .np .meta small{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#7FA1B6;margin-bottom:7px;font-weight:700}
+#preview2 .np .meta div{font-size:14px;font-weight:600}
+#preview2 .np .orb{position:absolute;right:-140px;top:60px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#00A6E4 0,rgba(0,166,228,.2) 45%,transparent 70%);opacity:.55}
+#preview2 .np{margin:0 auto 30px;page-break-after:always}
+#preview2 .np .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:10px}
+#preview2 .np .g2{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px}
+#preview2 .np .k{font-size:30px;font-weight:800;color:#0B2538;letter-spacing:-.02em}
+#preview2 .np .k small{font-size:12px;color:#5A6B7C;font-weight:500;display:block;letter-spacing:0;margin-top:4px}
+#preview2 .np .ic{width:34px;height:34px;border-radius:9px;background:#F3F7FA;color:#00A6E4;display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:12px}
+#preview2 .np h4{font-size:14px;color:#0B2538;margin-bottom:6px}
+#preview2 .np p.t{font-size:12px;line-height:1.65;color:#5A6B7C}
+#preview2 .np .hr{height:1px;background:#EEF2F5;margin:36px 0}
+#preview2 .np .card{border:1px solid #E5ECF0;border-radius:12px;padding:20px 22px}
+#preview2 .np .card .l{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#5A6B7C;font-weight:700}
+#preview2 .np .card .v{font-size:26px;font-weight:800;color:#0B2538;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+#preview2 .np .card .d{font-size:11.5px;color:#6B7A88;line-height:1.5}
+#preview2 .np .card.hi{background:#0B2538;border-color:#0B2538}
+#preview2 .np .card.hi .l{color:#7FA1B6}
+#preview2 .np .card.hi .v{color:#fff}
+#preview2 .np .card.hi .d{color:#B9CCD8}
+#preview2 .np .fee{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #EEF2F5;font-size:13px;color:#0B2538}
+#preview2 .np .fee span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+#preview2 .np .fee em{display:block;font-style:normal;font-size:11px;color:#6B7A88;margin-top:3px}
+#preview2 .np .cols{column-count:2;column-gap:34px;font-size:10.5px;line-height:1.65;color:#3E4F5E}
+#preview2 .np .cols h5{font-size:11px;color:#0B2538;margin:12px 0 4px;break-after:avoid}
+#preview2 .np .cols h5:first-child{margin-top:0}
+#preview2 .np .cols a{color:#00A6E4;text-decoration:none;font-weight:600}
+#preview2 .np .sig{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:20px}
+#preview2 .np .sg .f{border-bottom:1px solid #D5DEE4;padding:22px 0 6px;font-size:12px;color:#0B2538}
+#preview2 .np .sg .f small{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#8A97A3;font-weight:700;margin-bottom:4px}
+#preview2 .np .sg .box{height:90px;border:1px dashed #C9D5DD;border-radius:10px;margin-top:22px;display:flex;align-items:flex-end;padding:10px;font-size:10px;color:#8A97A3}
+#preview2 .np .dev{display:flex;align-items:center;gap:14px}
+#preview2 .np .dv{width:40px;height:40px;border-radius:9px;background:linear-gradient(160deg,#1C3A50,#0B2538)}
+#preview2 .np .toc div{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #EEF2F5;font-size:14px;color:#0B2538;font-weight:600}
+#preview2 .np .toc span:first-child b{color:#00A6E4;margin-right:16px;font-variant-numeric:tabular-nums}
+#preview2 .np .lg img,#preview2 .np .lg svg{display:block;max-width:30px;max-height:18px}
+#preview2 .np .cols ul,#preview2 .np .cols ol{margin:0 0 8px 14px}
+#preview2 .np .cols li{margin-bottom:4px}
+#preview2 .np .cols ul.clauses{list-style:none;margin-left:0}
+#preview2 .np .cols p{margin-bottom:8px}
+#preview2 .np .cols h4{font-size:11px;color:#0B2538;margin:12px 0 4px;break-after:avoid}
+#preview2 .np .cols h4:first-child{margin-top:0}
+#preview2 .np .fee span:last-child{white-space:nowrap;padding-left:14px}
+#preview2 .np .sg .f .v{min-height:15px}
+#preview2 .np .sg .box img{max-height:80px;max-width:100%}
+#preview2 .np .ntnote{font-size:12px;color:#0B2538;line-height:1.55;padding:9px 0;border-bottom:1px solid #EEF2F5}
+#preview2 .np .ntnote:last-child{border-bottom:0}
+#preview2{flex:1;overflow-y:auto;padding:26px;display:none;flex-direction:column;align-items:center;gap:26px;background:inherit}
+#preview2 .np{margin:0!important}
+body.tpl-new #preview2{display:flex}
+body.tpl-new #preview{position:absolute!important;left:-30000px;top:0;visibility:hidden;pointer-events:none}
+@media print{body.tpl-new #preview{display:none!important}#preview2{padding:0;gap:0;overflow:visible}body.tpl-new #preview2{display:block}#preview2 .np{box-shadow:none;page-break-after:always}#preview2 .np:last-child{page-break-after:auto}}#preview2 .np .sg{display:flex;flex-direction:column}#preview2 .np .sg .box{margin-top:auto}#preview2 .np .sg .f:last-of-type{margin-bottom:22px}
+
+</style>
 </head>
 <body>
 <div id="app">
@@ -331,6 +416,10 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
       <button data-lang="nl">NL</button>
       <button data-lang="en">EN</button>
       <button data-lang="fr">FR</button>
+    </div>
+    <div class="seg" id="tplSeg" title="Opmaak van het voorstel" aria-label="Opmaak van het voorstel">
+      <button data-tpl="huidig">Huidige stijl</button>
+      <button data-tpl="nieuw">Nieuwe stijl (test)</button>
     </div>
     <div class="proposal-context">
       <select id="savedSel" title="Open een opgeslagen voorstel"><option value="">— Opgeslagen voorstellen —</option></select>
@@ -369,6 +458,7 @@ html,body,*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!
   <div id="main">
     <div id="sidebar"></div>
     <div id="preview"></div>
+    <div id="preview2" aria-label="Voorbeeld nieuwe template"></div>
   </div>
 </div>
 
@@ -1689,6 +1779,7 @@ function renderPreview(){
   pv.querySelectorAll('[data-copy]').forEach(el=>el.addEventListener('blur',()=>{const c=COPY[el.dataset.copy]; const lg=(c[S.lang]?S.lang:'nl'); c[lg][S.docType]=el.innerHTML;}));
   // field-bound text on cover
   pv.querySelectorAll('[data-bind]').forEach(el=>{ el.contentEditable=true; el.addEventListener('blur',()=>{S.fields[el.dataset.bind]=el.textContent.trim(); renderSidebar();}); });
+  scheduleNewTpl();
 }
 
 function relocalize(from,to){
@@ -1714,7 +1805,137 @@ function relocalize(from,to){
   if(S.vergelijkLabel===LL(from,'Huidig tarief','Current rate')) S.vergelijkLabel=LL(to,'Huidig tarief','Current rate');
 }
 
+/* ---------- new proposal template (test): rebuilt from the classic pages, in the same order ---------- */
+function tplNew(){ return S.tpl==='nieuw' && S.docType!=='order'; }
+function previewPages(){ return [...document.querySelectorAll(tplNew()?'#preview2 .np':'#preview .page')]; }
+let _ntTimer=null;
+function scheduleNewTpl(){
+  document.body.classList.toggle('tpl-new', tplNew());
+  clearTimeout(_ntTimer);
+  if(!tplNew()){ const p2=document.getElementById('preview2'); if(p2) p2.innerHTML=''; return; }
+  _ntTimer=setTimeout(()=>{ renderNewTpl(); if(document.fonts&&document.fonts.status!=='loaded') document.fonts.ready.then(()=>{ if(tplNew()) renderNewTpl(); }); },0);
+}
+function renderNewTpl(){
+  const root=document.getElementById('preview2'); if(!root||!tplNew()) return;
+  const P=[...document.querySelectorAll('#preview .page')];
+  const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
+  const isP=S.docType==='partner';
+  const co=esc(S.fields.bedrijf||'');
+  const docName=T(P[0]&&P[0].querySelector('.pfoot span'))||T(document.querySelector('#preview .pfoot span'))||L('Voorstel','Proposal','Proposition');
+  const price=t=>{ if(!t) return ''; t=esc(t); const m=t.match(/^(€\s?[\d.,]+(?:,-)?)\s*\+\s*(.+)$/); if(m) return `<span class="fx">${m[1]} +</span> <span class="pc">${m[2]}</span>`; if(/[a-zA-Z]{4,}/.test(t)&&!/%/.test(t)) return `<span style="color:#6B7A88">${t}</span>`; return `<span class="pc">${t}</span>`; };
+  const logo=td=>{ if(!td) return ''; const i=td.querySelector('img'), s=td.querySelector('svg'); if(i&&i.getAttribute('src')&&i.style.display!=='none') return `<span class="lg"><img src="${i.getAttribute('src')}" alt=""></span>`; if(s) return `<span class="lg">${s.outerHTML}</span>`; return ''; };
+  function table(tb){
+    const rows=[...tb.querySelectorAll('tr')];
+    const hdr=rows.find(r=>r.matches('thead tr,.phead'));
+    const M=rows.filter(r=>r!==hdr).map(r=>{ const tds=[...r.children]; if(r.classList.contains('cat')) return {cat:T(tds[0])};
+      const ic=r.querySelector('td.ic'); const nm=r.querySelector('td.nm')||tds.find(t=>!t.classList.contains('ic'));
+      return {ic,nm:esc(T(nm)),vals:tds.filter(t=>t!==ic&&t!==nm).map(T),sub:r.classList.contains('stfsub'),tot:r.classList.contains('tot')}; });
+    const H=hdr?[...hdr.children]:[];
+    const inThead=hdr&&hdr.closest('thead');
+    const hn=inThead?'':T(H[0]); const hv=(inThead?H.slice(2):H.slice(1)).map(T);
+    const n=Math.max(hv.length,...M.filter(m=>m.vals).map(m=>m.vals.length));
+    const keep=[...Array(n).keys()].filter(i=>(hv[i]||'')!==''||M.some(m=>m.vals&&(m.vals[i]||'')!==''));
+    let h=`<table><tr><th>${esc(hn||L('Betaalmethode','Payment method','Moyen de paiement'))}</th>${keep.map(i=>`<th>${esc(hv[i]||'')}</th>`).join('')}</tr>`;
+    M.forEach(m=>{ if(m.cat!==undefined){ h+=`<tr class="cat"><td colspan="${keep.length+1}">${esc(m.cat)}</td></tr>`; return; }
+      if(m.tot){ h+=`<tr><td class="nm" style="font-weight:800">${m.nm}</td>${keep.map(i=>`<td class="pc" style="font-weight:800">${esc(m.vals[i]||'')}</td>`).join('')}</tr>`; return; }
+      h+=`<tr${m.sub?' class="sub"':''}><td${m.sub?' class="t"':''}>${m.sub?'\u2514 ':logo(m.ic)}<span class="nm">${m.nm}</span></td>${keep.map(i=>`<td>${price(m.vals[i])}</td>`).join('')}</tr>`; });
+    return h+'</table>';
+  }
+  const logical=[]; let cover=null, sig=null;
+  P.forEach(pg=>{
+    if(pg.classList.contains('cover')){ cover=pg; return; }
+    if(pg.classList.contains('sig')){ sig=pg; return; }
+    const h2=pg.querySelector('h2'); const lead=pg.querySelector('p.lead');
+    const LG={h1:esc(T(h2)),lead:lead?esc(T(lead)):'',blocks:[]};
+    if(pg.classList.contains('legal')){
+      LG.eb=L('Overeenkomst','Agreement','Contrat'); LG.legal=pg.querySelector('.legalbody').innerHTML;
+      pg.querySelectorAll('.pad > p').forEach(p=>{ if(p!==lead) LG.blocks.push(`<p class="note">${p.innerHTML}</p>`); });
+    } else if(pg.querySelector('.feeitem')){
+      LG.eb=L('Financieel','Financial','Financier');
+      const cols=[...pg.querySelectorAll('.finwrap > div')];
+      let g='<div class="g2" style="margin-top:20px">';
+      (cols.length?cols:[pg]).forEach(c=>{ const hd=c.querySelector('.cyansub'); g+='<div>'+(hd?`<div class="eb" style="margin:0 0 4px">${esc(T(hd))}</div>`:'')+[...c.querySelectorAll('.feeitem')].map(f=>{ const t=f.querySelector('.top').children; return `<div class="fee"><span>${esc(T(t[0]))}<em>${esc(T(f.querySelector('.desc')))}</em></span><span>${esc(T(t[1]))}</span></div>`; }).join('')+'</div>'; });
+      LG.blocks.push(g+'</div>');
+      const nt=pg.querySelector('.notes');
+      if(nt){ const src=nt.querySelector('[data-notes]')||nt; const tmp=document.createElement('div'); tmp.innerHTML=src.innerHTML.replace(/<br\s*\/?>|<\/(div|p|li)>/gi,'\n'); const lines=tmp.textContent.split('\n').map(s=>s.trim()).filter(Boolean);
+        LG.blocks.push(`<div class="eb" style="margin-top:34px">${esc(T(nt.querySelector('h4')))}</div>`);
+        LG.blocks.push('<div class="card" style="margin-top:10px">'+lines.map(l=>`<div class="ntnote">${esc(l.replace(/^[-\u2022]\s*/,''))}</div>`).join('')+'</div>'); }
+    } else if(pg.querySelector('table.ptable')){
+      LG.eb=L('Tarieven','Rates','Tarifs');
+      [...pg.querySelector('.pad').children].forEach(e=>{
+        if(e.matches('h3.posh')) LG.blocks.push(`<div class="eb" style="margin-top:30px;margin-bottom:10px">${esc(T(e))}</div>`);
+        else if(e.matches('table.ptable')) LG.blocks.push(table(e));
+        else if(e.matches('.smallnote,.posnote')) LG.blocks.push(`<p class="note">${e.innerHTML}</p>`);
+      });
+    } else {
+      LG.eb='MultiSafepay';
+      [...pg.querySelector('.pad').children].forEach(e=>{ if(e===h2||e===lead||e.matches('.plogo,.pfoot')) return; LG.blocks.push(`<div class="t" style="font-size:12px;line-height:1.65;color:#3E4F5E">${e.outerHTML}</div>`); });
+    }
+    // a classic table split over two pages continues the same logical page
+    const prev=logical[logical.length-1];
+    if(prev && prev.h1===LG.h1 && !LG.legal){ prev.blocks.push(...LG.blocks); return; }
+    logical.push(LG);
+  });
+  root.innerHTML='';
+  const pages=[];
+  const hd=()=>`<div class="bar"></div><div class="hd"><b>MultiSafepay</b><span class="pn"></span></div>`;
+  if(cover){
+    const title=esc(T(cover.querySelector('.title h1')));
+    const subs=[...cover.querySelectorAll('.title p')].map(T).filter(Boolean);
+    const d=document.createElement('div'); d.className='np cov';
+    const meta=[[L('Gemaakt door','Prepared by','Préparé par'),S.fields.auteur],[L('Datum voorstel','Proposal date','Date de la proposition'),S.fields.datum],[!isP&&S.fields.geldig?L('Geldig tot','Valid until','Valable jusqu\u2019au'):'',S.fields.geldig],[L('Contractperiode','Contract term','Durée du contrat'),S.fields.periode]].filter(m=>m[0]&&m[1]).slice(0,3);
+    d.innerHTML=`<div class="bar"></div><div class="orb"></div><div class="hd"><b>MultiSafepay</b><span>${esc(docName)}</span></div>`+
+      `<h2>${title.replace(/ (\S+)$/,' <span>$1</span>')}</h2>`+
+      (subs.length?`<p class="for" style="margin-top:18px;font-size:13px">${subs.map(esc).join('<br>')}</p>`:'')+
+      `<p class="for">${L('Persoonlijk voorstel voor','Personal proposal for','Proposition personnelle pour')}<br><b style="color:#fff;font-size:20px">${co}</b></p>`+
+      `<div class="meta">${meta.map(m=>`<div><small>${m[0]}</small>${esc(m[1])}</div>`).join('')}</div>`;
+    root.appendChild(d); pages.push(d);
+  }
+  const LIM=()=>root.querySelector('.np')?root.querySelector('.np').offsetHeight-80:1043;
+  const mk=(LG,first)=>{ const d=document.createElement('div'); d.className='np'; d.innerHTML=hd()+(first?`<div class="eb">${LG.eb}</div><h1>${LG.h1}</h1>${LG.lead?`<p class="lead">${LG.lead}</p>`:''}`:`<div class="eb" style="margin-top:40px">${LG.eb} \u00b7 ${L('vervolg','continued','suite')}</div><div style="height:14px"></div>`); root.appendChild(d); pages.push(d); return d; };
+  const bottom=(pg,el)=>el.offsetTop+el.offsetHeight;
+  logical.forEach(LG=>{
+    let pg=mk(LG,true);
+    if(LG.legal){ const c=document.createElement('div'); c.className='cols'; c.innerHTML=LG.legal; c.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable')); pg.appendChild(c);
+      let fs=10.5; while(pg.scrollHeight>pg.offsetHeight-70 && fs>7){ fs-=.25; c.style.fontSize=fs+'px'; c.style.lineHeight='1.5'; } }
+    LG.blocks.forEach(bh=>{
+      const w=document.createElement('div'); w.innerHTML=bh; pg.appendChild(w);
+      if(bottom(pg,w)<=LIM()) return;
+      const t=w.querySelector('table');
+      if(!t){ w.remove(); const ebPrev=pg.lastElementChild&&pg.lastElementChild.querySelector(':scope > .eb:only-child')?pg.lastElementChild:null; pg=mk(LG,false); if(ebPrev) pg.appendChild(ebPrev); pg.appendChild(w); return; }
+      const rows=[...t.rows], head=rows[0]; w.remove();
+      let cur=document.createElement('div'); cur.innerHTML='<table></table>'; pg.appendChild(cur); let tb=cur.firstChild; tb.appendChild(head.cloneNode(true));
+      rows.slice(1).forEach(r=>{ tb.appendChild(r); if(bottom(pg,cur)<=LIM()) return;
+        r.remove(); const prev=tb.rows[tb.rows.length-1]; const mv=(prev&&prev.classList.contains('cat'))?prev:null; if(mv) mv.remove();
+        const emptyOld=tb.rows.length<=1; const ebPrev=cur.previousElementSibling&&cur.previousElementSibling.querySelector(':scope > .eb')?cur.previousElementSibling:null; if(emptyOld) cur.remove();
+        pg=mk(LG,false); if(emptyOld&&ebPrev) pg.appendChild(ebPrev);
+        cur=document.createElement('div'); cur.innerHTML='<table></table>'; pg.appendChild(cur); tb=cur.firstChild; tb.appendChild(head.cloneNode(true)); if(mv) tb.appendChild(mv); tb.appendChild(r); });
+    });
+  });
+  if(sig){
+    const LG={eb:L('Ondertekening','Signing','Signature'),h1:L('Akkoord en ondertekening','Agreement and signature','Accord et signature'),lead:L('Door ondertekening gaan beide partijen akkoord met de voorwaarden en tarieven in dit voorstel.','By signing, both parties agree to the terms and rates in this proposal.','En signant, les deux parties acceptent les conditions et les tarifs de cette proposition.')};
+    const pg=mk(LG,true);
+    const defs=sigFieldDefs(isP).filter(f=>!f.sub&&!f.image&&f.key!=='partij');
+    const v=k=>esc((S.sig||{})[k]||'');
+    const left=`<div class="sg"><div class="eb" style="margin:0;color:#0B2538">${isP?'Partner':'Merchant'}</div>${defs.map(f=>`<div class="f"><small>${esc(f.label.replace(/:$/,''))}</small><div class="v">${v(f.key)||'&nbsp;'}</div></div>`).join('')}<div class="box">${S.signature?`<img src="${S.signature}" alt="">`:L('Handtekening tekenbevoegde','Signature of authorised signatory','Signature du signataire autorisé')}</div></div>`;
+    const rf=[[L('Bedrijfsnaam','Company name','Raison sociale'),'MultiSafepay B.V.'],[L('Voor- en achternaam','First and last name','Prénom et nom'),''],[L('Functie','Position','Fonction'),''],[L('Datum en plaats','Date and place','Date et lieu'),'']];
+    const right=`<div class="sg"><div class="eb" style="margin:0;color:#0B2538">MultiSafepay</div>${rf.map(([k,x])=>`<div class="f"${k?'':' style="border-bottom-color:transparent"'}><small>${k||'&nbsp;'}</small><div class="v">${x||'&nbsp;'}</div></div>`).join('')}<div class="box">${L('Handtekening','Signature','Signature')}</div></div>`;
+    pg.insertAdjacentHTML('beforeend',`<div class="sig" style="margin-top:30px">${left}${right}</div>`);
+  }
+  const n=pages.length, pad=x=>String(x).padStart(2,'0');
+  pages.forEach((p,i)=>{ const s=p.querySelector('.pn'); if(s) s.textContent=docName+' \u00b7 '+pad(i+1)+' / '+pad(n);
+    if(i||!cover) p.insertAdjacentHTML('beforeend',`<div class="ft"><span>MultiSafepay B.V. \u00b7 ${L('Vertrouwelijk','Confidential','Confidentiel')} \u00b7 ${co}</span><span>${pad(i+1)} / ${pad(n)}</span></div>`); });
+  // the PDF writer draws raw text, so bake CSS uppercase into the text itself
+  root.querySelectorAll('*').forEach(el=>{ if(getComputedStyle(el).textTransform!=='uppercase') return; el.childNodes.forEach(n=>{ if(n.nodeType===3) n.textContent=n.textContent.toUpperCase(); }); });
+}
+
 function renderAll(){
+  document.querySelectorAll('#tplSeg button').forEach(b=>{
+    const active=b.dataset.tpl===(S.tpl==="nieuw"?"nieuw":"huidig");
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-pressed',String(active));
+  });
+  const ts=document.getElementById('tplSeg'); if(ts) ts.style.display=S.docType==='order'?'none':'';
   document.querySelectorAll('#langSeg button').forEach(b=>{
     const active=b.dataset.lang===(S.lang||'nl');
     b.classList.toggle('on',active);
@@ -1734,6 +1955,12 @@ document.querySelectorAll('#docTypeSeg button').forEach(b=>b.addEventListener('c
   if(S.docType==='partner') S.pages.pos=true;   // merchant: keep the user's own POS keuze
   if(S.docType==='partner') S.rows.forEach(r=>{ if(r.cat==='ACHTERAF BETALEN') r.on=false; });
   // transaction fee default is € 0,10 for both doc types (see fields.txkosten)
+  renderAll();
+}));
+document.querySelectorAll('#tplSeg button').forEach(b=>b.addEventListener('click',()=>{
+  const to=b.dataset.tpl==='nieuw'?'nieuw':undefined;
+  if(to===S.tpl) return;
+  if(to) S.tpl=to; else delete S.tpl;
   renderAll();
 }));
 document.querySelectorAll('#langSeg button').forEach(b=>b.addEventListener('click',()=>{
@@ -2029,6 +2256,21 @@ function svgToPng(svgEl, scale){
     img.src=url;
   });
 }
+/* draws a CSS linear (left to right) or radial gradient into a bitmap so the vector PDF keeps it */
+function gradientPng(bgi, w, h, alpha){
+  try{
+    const stops=[...bgi.matchAll(/rgba?\([^)]+\)(?:\s+([\d.]+)%)?/g)];
+    if(stops.length<2) return null;
+    const sc=2, c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+    const ctx=c.getContext('2d');
+    const radial=/radial/.test(bgi);
+    const gr=radial ? ctx.createRadialGradient(c.width*.35,c.height*.35,0,c.width*.35,c.height*.35,Math.max(c.width,c.height)*.7)
+                    : ctx.createLinearGradient(0,0,c.width,0);
+    stops.forEach((m,i)=>{ const col=m[0].replace(/\s+[\d.]+%$/,''); const pos=m[1]!=null?(+m[1]/100):(i/(stops.length-1)); gr.addColorStop(Math.min(1,Math.max(0,radial?pos*.7/.7:pos)), col); });
+    ctx.globalAlpha=alpha; ctx.fillStyle=gr; ctx.fillRect(0,0,c.width,c.height);
+    return c.toDataURL('image/png');
+  }catch(e){ return null; }
+}
 async function buildVectorPdf(onProgress){
   if(document.activeElement?.blur) document.activeElement.blur();
   const orders=[...document.querySelectorAll('#preview .orderpage')];
@@ -2040,7 +2282,7 @@ async function renderVectorPdf(onProgress){
   if(document.activeElement) document.activeElement.blur();
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
-  const pages=[...document.querySelectorAll('#preview .page')];
+  const pages=previewPages();
   for(let pi=0; pi<pages.length; pi++){
     if(onProgress) onProgress(`Pagina ${pi+1}/${pages.length}\u2026`);
     const page=pages[pi];
@@ -2050,12 +2292,13 @@ async function renderVectorPdf(onProgress){
     if(pi>0) pdf.addPage();
 
     // 1. fills and rules
-    page.querySelectorAll('*').forEach(el=>{
+    [page,...page.querySelectorAll('*')].forEach(el=>{
       if(el.closest('svg')) return;
       const cs=getComputedStyle(el), r=el.getBoundingClientRect();
       if(r.width<=0||r.height<=0) return;
       const bg=cssColor(cs.backgroundColor);
       if(bg){ pdf.setFillColor(bg.r,bg.g,bg.b); pdf.rect(X(r.left),Y(r.top),r.width*K,r.height*K,'F'); }
+      if(/gradient/.test(cs.backgroundImage)){ const g=gradientPng(cs.backgroundImage, r.width, r.height, parseFloat(cs.opacity)||1); if(g) pdf.addImage(g,'PNG',X(r.left),Y(r.top),r.width*K,r.height*K); }
       [['Top',r.left,r.top,r.right,r.top],['Bottom',r.left,r.bottom,r.right,r.bottom],
        ['Left',r.left,r.top,r.left,r.bottom],['Right',r.right,r.top,r.right,r.bottom]].forEach(([side,x1,y1,x2,y2])=>{
         const w=parseFloat(cs['border'+side+'Width'])||0;
@@ -2224,7 +2467,7 @@ document.getElementById('htmlBtn').addEventListener('click', async ()=>{
       'body{background:#fff;margin:0}#pv{display:block}#pv .page{box-shadow:none;margin:0 auto}'+
       '#pv [contenteditable]:hover,#pv [contenteditable]:focus{outline:none}'+
       '@media print{#pv .page{page-break-after:always}#pv .page:last-child{page-break-after:auto}}</style>'+
-      '</head><body><div id="pv">'+document.getElementById('preview').innerHTML+'</div>'+
+      (tplNew()?'<style>#preview2{display:block!important;padding:0!important}#preview2 .np{box-shadow:none!important;margin:0 auto!important;page-break-after:always}#preview2 .np:last-child{page-break-after:auto}</style></head><body><div id="preview2">'+document.getElementById('preview2').innerHTML+'</div>':'</head><body><div id="pv">'+document.getElementById('preview').innerHTML+'</div>')+
       '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},500);});<\/script>'+
       '</body></html>';
     const blob=new Blob([doc],{type:'text/html'});
@@ -2255,7 +2498,7 @@ document.getElementById('preview').addEventListener('paste', e=>{
 const pdfBtn = document.getElementById('pdfBtn');
 async function makePdfBlob(onProgress){
   if(document.activeElement) document.activeElement.blur();
-  const pages=[...document.querySelectorAll('#preview .page')];
+  const pages=previewPages();
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
   for(let i=0;i<pages.length;i++){
