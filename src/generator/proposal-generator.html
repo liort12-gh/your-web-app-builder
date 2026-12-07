@@ -662,7 +662,8 @@ function defaultState(dt, lang){
     staffelN: 3,
     stfMode: 'rows',    // 'rows' = extra rows under selected methods; missing (older saves) = columns for all
     stfSel: {},         // rows mode: selected methods 'e.<row>' / 'p.<list>.<row>'        // number of staffels shown: 2 or 3
-    stfLabels: null,    // custom column headers, null = default
+    stfLabels: null,    // custom ECOM staffel headers, null = default
+    stfLabelsPos: null, // custom POS staffel headers; missing (older saves) = follow ECOM headers
     stf: {},            // staffel cell values: 'e.<row>.<n>' (ECOM), 'p.<list>.<row>.<n>' (POS)
     vergelijk: false,   // merchant: toon kolom met huidige tarieven
     vergelijkLabel: LL(lg,'Huidig tarief','Current rate'),
@@ -748,7 +749,7 @@ function renderSidebar(){
   ${isP?`<h3>Staffel</h3><label class="chk"><input type="checkbox" id="stfOn" ${S.staffel?'checked':''}> Staffels tonen</label>
     ${S.staffel?`<div class="fld" style="margin-top:6px"><label>Weergave</label><select id="stfMode"><option value="rows" ${S.stfMode==='rows'?'selected':''}>Extra rijen, alleen gekozen betaalmethoden</option><option value="cols" ${S.stfMode!=='rows'?'selected':''}>Extra kolommen, alle betaalmethoden</option></select></div>`:''}
     ${S.staffel?`<div class="fld" style="margin-top:6px"><label>Aantal staffels ECOM</label><select id="stfN"><option value="2" ${stfCount('e')===2?'selected':''}>2 staffels</option><option value="3" ${stfCount('e')===3?'selected':''}>3 staffels</option></select></div><div class="fld" style="margin-top:6px"><label>Aantal staffels POS</label><select id="stfNPos"><option value="2" ${stfCount('p')===2?'selected':''}>2 staffels</option><option value="3" ${stfCount('p')===3?'selected':''}>3 staffels</option></select></div>`:''}
-    ${S.staffel?[0,1,2].slice(0,stfCount('max')).map(n=>(S.stfMode==='rows'&&n===0)?'':`<div class="fld" style="margin-top:6px"><label>${S.stfMode==='rows'?'Naam rij':'Koptekst kolom'} ${n+1}</label><input data-stfl="${n}" value="${esc(stfLabel(n))}"></div>`).join(''):''}
+    ${S.staffel?[['e','ECOM'],['p','POS']].map(([k,t])=>[0,1,2].slice(0,stfCount(k)).map(n=>(S.stfMode==='rows'&&n===0)?'':`<div class="fld" style="margin-top:6px"><label>${t} ${S.stfMode==='rows'?'naam rij':'koptekst kolom'} ${n+1}</label><input data-stfl="${n}" data-stfk="${k}" value="${esc(stfLabel(n,k))}"></div>`).join('')).join(''):''}
     <div class="hint">Zet bij ECOM en POS payments 2 of 3 staffelkolommen neer (staffel 1 is het huidige tarief). Vul per betaalmethode het tarief in door in de tabel op de streep te klikken. Typ de volumegrens gerust in de kop, bijv. "Staffel 2 (&gt; € 1 mln p.j.)". Visa, Mastercard en Maestro blijven per staffel gelijk.</div>
     ${S.staffel&&S.stfMode==='rows'?stfSelList():''}`:''}
   <h3>Pagina's</h3>`;
@@ -810,7 +811,7 @@ function renderSidebar(){
   const stfNPEl=sb.querySelector('#stfNPos');
   if(stfNPEl) stfNPEl.addEventListener('change',()=>{ S.staffelNPos=+stfNPEl.value; renderSidebar(); renderPreview(); });
   if(stfNEl) stfNEl.addEventListener('change',()=>{ S.staffelN=+stfNEl.value; renderSidebar(); renderPreview(); });
-  sb.querySelectorAll('input[data-stfl]').forEach(el=>el.addEventListener('input',()=>{ const n=+el.dataset.stfl; if(!S.stfLabels) S.stfLabels=[null,null,null]; S.stfLabels[n]=el.value.trim()||null; renderPreview(); }));
+  sb.querySelectorAll('input[data-stfl]').forEach(el=>el.addEventListener('input',()=>{ const n=+el.dataset.stfl; stfLabArr(el.dataset.stfk,true)[n]=el.value.trim()||null; renderPreview(); }));
   sb.querySelectorAll('input[name="txMode"]').forEach(el=>el.addEventListener('change',()=>{ if(!el.checked) return; setTxMode(el.value); renderSidebar(); renderPreview(); }));
   sb.querySelectorAll('input[name="pricingMode"]').forEach(el=>el.addEventListener('change',()=>{ if(!el.checked) return; setPricingMode(el.value); cbMatch(); renderSidebar(); renderPreview(); }));
   const ecomEl=sb.querySelector('#ecomOn');
@@ -1175,7 +1176,12 @@ function pgFinancieel(){
 
 /* ---------- staffel (partner): two extra rate columns next to the base rate ---------- */
 function stfOn(){ return S.docType==='partner' && !!S.staffel; }
-function stfLabel(n){ const a=S.stfLabels; return (a && a[n]) ? a[n] : L('Staffel '+(n+1),'Tier '+(n+1),'Palier '+(n+1)); }
+function stfLabArr(kind, create){
+  if(kind==='p'){ if(S.stfLabelsPos===undefined || (create && !S.stfLabelsPos)) S.stfLabelsPos = create ? (S.stfLabelsPos===undefined && S.stfLabels ? S.stfLabels.slice() : [null,null,null]) : S.stfLabelsPos; if(S.stfLabelsPos===undefined) return S.stfLabels; return S.stfLabelsPos; }
+  if(create && !S.stfLabels) S.stfLabels=[null,null,null];
+  return S.stfLabels;
+}
+function stfLabel(n, kind){ const a=stfLabArr(kind==='p'?'p':'e'); return (a && a[n]) ? a[n] : L('Staffel '+(n+1),'Tier '+(n+1),'Palier '+(n+1)); }
 function stfDisp(k, eligible){ const v=(S.stf&&S.stf[k])||''; return v ? icSfx(v, eligible) : '\u2014'; }
 function stfCell(k, eligible, cls){
   const v=(S.stf&&S.stf[k])||'';
@@ -1185,7 +1191,7 @@ function stfRowsOn(){ return stfOn() && S.stfMode==='rows'; }
 function stfColsOn(){ return stfOn() && S.stfMode!=='rows'; }
 function stfSelOn(k){ return !!(S.stfSel && S.stfSel[k]); }
 function stfSubRows(k, eligible, emptyCols, cls){
-  return [1,2].slice(0,stfCount(k[0])-1).map(n=>`<tr class="m stfsub"><td class="ic"></td><td class="nm stfnm" contenteditable data-stflabel="${n}">${esc(stfLabel(n))}</td>${'<td class="pr2"></td>'.repeat(emptyCols)}${stfCell(`${k}.${n}`, eligible, cls)}</tr>`).join('');
+  return [1,2].slice(0,stfCount(k[0])-1).map(n=>`<tr class="m stfsub"><td class="ic"></td><td class="nm stfnm" contenteditable data-stflabel="${n}" data-stfk="${k[0]}">${esc(stfLabel(n,k[0]))}</td>${'<td class="pr2"></td>'.repeat(emptyCols)}${stfCell(`${k}.${n}`, eligible, cls)}</tr>`).join('');
 }
 function stfSelList(){
   const box=(k,name)=>`<label class="chk"><input type="checkbox" data-stfsel="${k}" ${stfSelOn(k)?'checked':''}> ${esc(name)}</label>`;
@@ -1197,7 +1203,7 @@ function stfSelList(){
   return h+'<div class="hint">Onder elke gekozen betaalmethode komen extra rijen met de staffeltarieven.</div></div>';
 }
 function stfCount(kind){ if(kind==='p' && (S.staffelNPos===2||S.staffelNPos===3)) return S.staffelNPos; if(kind==='max') return Math.max(stfCount('e'),stfCount('p')); return S.staffelN===2 ? 2 : 3; }
-function stfHead(tag, extra, kind){ return [0,1,2].slice(0,stfCount(kind)).map(n=>`<${tag} class="${extra}" contenteditable data-stflabel="${n}">${esc(stfLabel(n))}</${tag}>`).join(''); }
+function stfHead(tag, extra, kind){ return [0,1,2].slice(0,stfCount(kind)).map(n=>`<${tag} class="${extra}" contenteditable data-stflabel="${n}" data-stfk="${kind}">${esc(stfLabel(n,kind))}</${tag}>`).join(''); }
 
 function pgTabel(){
   const isP=S.docType==='partner';
@@ -1599,9 +1605,9 @@ function renderPreview(){
   // staffel columns: header labels + per-row staffel 2/3 values
   pv.querySelectorAll('[data-stflabel]').forEach(el=>el.addEventListener('blur',()=>{
     const n=+el.dataset.stflabel, t=el.textContent.trim();
-    if(!S.stfLabels) S.stfLabels=[null,null,null];
-    S.stfLabels[n]=t||null;
-    pv.querySelectorAll(`[data-stflabel="${n}"]`).forEach(e=>{ e.textContent=stfLabel(n); });
+    const kd=el.dataset.stfk==='p'?'p':'e';
+    stfLabArr(kd,true)[n]=t||null;
+    pv.querySelectorAll(`[data-stflabel="${n}"][data-stfk="${kd}"]`).forEach(e=>{ e.textContent=stfLabel(n,kd); });
     renderSidebar();
   }));
   function stfPaint(el){ const k=el.dataset.stf, v=(S.stf&&S.stf[k])||''; el.textContent=stfDisp(k, el.dataset.stfic==='1'); el.classList.toggle('poa', !v); }
@@ -1704,6 +1710,7 @@ function relocalize(from,to){
   const fa=defaultState(S.docType, from).fields, fb=defaultState(S.docType, to).fields;
   ['bedrijf','periode'].forEach(k=>{ if(S.fields[k]===fa[k]) S.fields[k]=fb[k]; });
   if(S.stfLabels) S.stfLabels=S.stfLabels.map((v,n)=>v===LL(from,'Staffel ','Tier ','Palier ')+(n+1)?null:v);
+  if(S.stfLabelsPos) S.stfLabelsPos=S.stfLabelsPos.map((v,n)=>v===LL(from,'Staffel ','Tier ','Palier ')+(n+1)?null:v);
   if(S.vergelijkLabel===LL(from,'Huidig tarief','Current rate')) S.vergelijkLabel=LL(to,'Huidig tarief','Current rate');
 }
 
