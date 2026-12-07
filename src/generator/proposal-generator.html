@@ -425,11 +425,11 @@ function baseRows(lang){
  {cat:'CREDITCARDS', key:'amex', name:'American Express', price:'2,25 %', on:true},
  {cat:'CREDITCARDS', key:'cartesbancaires', name:P('Cartes Bancaires (Frankrijk)','Cartes Bancaires (France)'), price:poa, on:false},
  {cat:'DEBIT CARDS', key:'maestro', name:'Maestro', price:'1,20 %', on:true, m:'b'},
- {cat:'DEBIT CARDS', key:'bancontact', name:P('Bancontact (+QR) (Belgi\u00eb)','Bancontact (+QR) (Belgium)'), price:'\u20ac 0,10', on:true, m:'b'},
+ {cat:'DEBIT CARDS', key:'bancontact', name:P('Bancontact','Bancontact'), price:'\u20ac 0,10', on:true, m:'b'},
  {cat:'DEBIT CARDS', key:'postepay', name:P('Postepay (Itali\u00eb)','Postepay (Italy)'), price:poa, on:false, m:'b'},
  {cat:'DEBIT CARDS', key:'dankort', name:P('Dankort (Denemarken)','Dankort (Denmark)'), price:poa, on:false, m:'b'},
- {cat:'ONLINE BANKING', key:'ideal', name:P('iDEAL (+QR) (Nederland)','iDEAL (+QR) (Netherlands)'), price:'\u20ac 0,00', on:true},
- {cat:'ONLINE BANKING', key:'bancontactOB', name:P('Bancontact (+QR) (Belgi\u00eb)','Bancontact (+QR) (Belgium)'), price:'\u20ac 0,10', on:true, m:'s'},
+ {cat:'ONLINE BANKING', key:'ideal', name:P('iDEAL','iDEAL'), price:'\u20ac 0,00', on:true},
+ {cat:'ONLINE BANKING', key:'bancontactOB', name:P('Bancontact','Bancontact'), price:'\u20ac 0,10', on:true, m:'s'},
  {cat:'ONLINE BANKING', key:'belfius', name:P('Belfius (Belgi\u00eb)','Belfius (Belgium)'), price:'0,70 %', on:false},
  {cat:'ONLINE BANKING', key:'kbc', name:P('KBC/CBC (Belgi\u00eb)','KBC/CBC (Belgium)'), price:'0,70 %', on:false},
  {cat:'ONLINE BANKING', key:'eps', name:P('EPS (Oostenrijk)','EPS (Austria)'), price:'1,30 %', on:false},
@@ -1889,6 +1889,9 @@ function snapshotState(){
 function restoreState(rec){
   S = rec.state;
   if(!S.lang) S.lang='nl';
+  // older saves still carry the old iDEAL/Bancontact labels, with (+QR) and the country name
+  const OLD_LBL={'iDEAL (+QR) (Nederland)':'iDEAL','iDEAL (+QR) (Netherlands)':'iDEAL','Bancontact (+QR) (België)':'Bancontact','Bancontact (+QR) (Belgium)':'Bancontact'};
+  (S.rows||[]).forEach(r=>{ if(OLD_LBL[r.name]) r.name=OLD_LBL[r.name]; });
   if(S.pos && S.pos.credit && !S.pos.credit.some(r=>r.m==='s')){
     S.pos.credit.forEach(r=>{ if(r.k!=='amex') r.m='b'; });
     S.pos.credit=S.pos.credit.concat(posDefaults(S.lang).credit.filter(r=>r.m==='s'));
