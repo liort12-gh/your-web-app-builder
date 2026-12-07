@@ -135,6 +135,8 @@ select,#topbar input{border:1px solid #DCE5EA;border-radius:8px;padding:8px 10px
 .orderpage.compact .ogrid,.orderpage.compact .ocard.wide{margin-bottom:3mm}
 .fld select{width:100%;border:1px solid var(--control);border-radius:8px;padding:8px 9px;font:500 12px 'Inter';color:var(--msp-dark);background:var(--glass-strong)}
 #orderSend{width:100%;justify-content:center}
+.gchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.gchip{font:inherit;font-size:11px;padding:2px 8px;border:1px solid #cfd6e0;border-radius:999px;background:#fff;cursor:pointer}.gchip:hover{background:#eef3fb}
+.ord-err{margin-top:6px;padding:6px 8px;border-radius:6px;background:#fdecec;color:#a11;font-size:12px}
 .orderpage.exporting select{display:none}.orderpage.exporting .oprint-choice{display:block}
 @media print{.orderpage select{display:none}.orderpage .oprint-choice{display:block}}
 .qrow.sub .qname{padding-left:12px;opacity:.8}
@@ -496,9 +498,23 @@ function orderState(){
 function orderTotal(O){ return Object.values(O.q).reduce((a,n)=>a+(+n||0),0); }
 const ORDER_DEFAULT_TO='request-pos@multisafepay.com';
 function orderTo(){ try{ return localStorage.getItem('mspOrderTo')||ORDER_DEFAULT_TO; }catch(_){ return ORDER_DEFAULT_TO; } }
+function geldigDate(v,now){ const d=new Date(now||Date.now()); if(v==='eom') d.setMonth(d.getMonth()+1,0); else d.setDate(d.getDate()+(+v)); return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear(); }
+function bindGeldig(sb){ sb.querySelectorAll('[data-geldig]').forEach(b=>b.addEventListener('click',()=>{ S.fields.geldig=geldigDate(b.dataset.geldig); const i=sb.querySelector('input[data-f="geldig"]'); if(i) i.value=S.fields.geldig; renderPreview(); })); }
+// Required POS Order fields before "Nu versturen"; returns Dutch labels of what is missing.
+function orderMissing(O){
+  const m=[]; const blank=v=>!String(v||'').trim();
+  if(O.kind==='merchant'){ if(blank(O.merchantName)) m.push('Merchant naam'); if(blank(O.merchantNo)) m.push('Merchant accountnummer'); }
+  else { if(blank(O.partnerName)) m.push('Accountnaam'); if(blank(O.partnerNo)) m.push('Accountnummer'); }
+  if(O.kind==='new'&&O.hasSunmi==='no'&&blank(O.newEmail)) m.push('E-mailadres voor het nieuwe Sunmi-account');
+  if(!orderTotal(O)) m.push('minimaal 1 device of accessoire');
+  return m;
+}
 function sendOrderMail(){
   if(document.activeElement?.blur) document.activeElement.blur();
   const O=orderState();
+  const miss=orderMissing(O), err=document.getElementById('orderErr');
+  if(miss.length){ if(err){ err.textContent='Vul eerst in: '+miss.join(', ')+'.'; err.hidden=false; } return; }
+  if(err) err.hidden=true;
   const name=O.kind==='merchant'?O.merchantName:O.partnerName;
   const number=O.kind==='merchant'?O.merchantNo:O.partnerNo;
   const subject=`POS Order voor ${name||(O.kind==='merchant'?'merchant':'partner')}${number?', '+number:''}`;
@@ -559,7 +575,7 @@ function renderOrderSidebar(sb){
   S.lang=lang;
   h+=`<h3>Levering</h3><div class="fld"><label>Verzendadres</label><textarea data-of="address" rows="3">${esc(O.address)}</textarea></div><div class="hint">Leeg verzendadres = opgeslagen adres in MyParcel.</div>${f('ref','Referentie (optioneel)')}<h3>Bestelling <span class="otot">${orderTotal(O)} stuks</span></h3>`;
   ORDER_MODELS.forEach(m=>{ h+=qi(m.k,m.name,false); m.acc.forEach((a,j)=>{ h+=qi(m.k+'.'+j,a,true); }); });
-  h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div><h3>Versturen</h3><div class="fld"><label>Aan (e-mailadres)</label><input type="email" id="orderTo" value="${esc(orderTo())}" placeholder="naam@multisafepay.com"></div><button type="button" class="btn primary" id="orderSend">Nu versturen</button><div class="hint">De PDF wordt gedownload en Outlook opent met een ingevulde e-mail. Voeg de gedownloade PDF als bijlage toe en klik op Verzenden.</div>`;
+  h+=`<div class="fld"><label>Opmerkingen</label><textarea data-of="notes" rows="2">${esc(O.notes)}</textarea></div><h3>Versturen</h3><div class="fld"><label>Aan (e-mailadres)</label><input type="email" id="orderTo" value="${esc(orderTo())}" placeholder="naam@multisafepay.com"></div><button type="button" class="btn primary" id="orderSend">Nu versturen</button><div class="ord-err" id="orderErr" role="alert" hidden></div><div class="hint">De PDF wordt gedownload en Outlook opent met een ingevulde e-mail. Voeg de gedownloade PDF als bijlage toe en klik op Verzenden.</div>`;
   sb.innerHTML=h;
   sb.querySelectorAll('[data-of]').forEach(el=>el.addEventListener('input',()=>{ O[el.dataset.of]=el.value; renderPreview(); }));
   sb.querySelectorAll('[data-os]').forEach(el=>el.addEventListener('change',()=>{ O[el.dataset.os]=el.value; renderOrderSidebar(sb); renderPreview(); }));
@@ -708,7 +724,7 @@ function renderSidebar(){
   let h=`<h3>Gegevens</h3>
     <div class="fld"><label>${isP?'Partner':'Merchant'} (bedrijfsnaam)</label><input data-f="bedrijf" value="${esc(F.bedrijf)}"></div>
     <div class="fld"><label>Datum voorstel</label><input data-f="datum" value="${esc(F.datum)}"></div>
-    ${isP?'':`<div class="fld"><label>Voorstel geldig tot</label><input data-f="geldig" value="${esc(F.geldig)}" placeholder="bijv. 30-09-2026"></div>`}
+    ${isP?'':`<div class="fld"><label>Voorstel geldig tot</label><input data-f="geldig" value="${esc(F.geldig)}" placeholder="bijv. 30-09-2026"><div class="gchips">${[['14','+14d'],['30','+30d'],['60','+60d'],['eom','Einde maand']].map(([v,t])=>`<button type="button" class="gchip" data-geldig="${v}">${t}</button>`).join('')}</div></div>`}
     <div class="fld"><label>Contractperiode</label><input data-f="periode" value="${esc(F.periode)}"></div>
     <div class="fld"><label>Gemaakt door</label><input data-f="auteur" value="${esc(F.auteur||'')}" placeholder="Naam salesmedewerker"></div>
   ${(isP||S.pages.pos)?`<div class="fld"><label>Korting POS hardware (%)</label><input id="poskorting" type="number" min="0" max="100" step="0.5" value="${S.poskorting||0}"></div>`:''}
@@ -746,7 +762,7 @@ function renderSidebar(){
     });
     h+=`<div class="hint">Kies per device het aantal. Alleen devices met een aantal verschijnen in de offerte; prijzen en het totaal rekenen automatisch door.</div>`;
     sb.innerHTML=h;
-    sb.querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('input',()=>{S.fields[el.dataset.f]=el.value; renderPreview();}));
+    sb.querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('input',()=>{S.fields[el.dataset.f]=el.value; renderPreview();})); bindGeldig(sb);
     sb.querySelectorAll('input[data-p]').forEach(el=>el.addEventListener('change',()=>{S.pages[el.dataset.p]=el.checked; renderPreview();}));
     const pk0=sb.querySelector('#poskorting');
     if(pk0) pk0.addEventListener('input',()=>{ S.poskorting=parseFloat(pk0.value)||0; S.pos.hw.forEach(r=>{r.man=null;}); renderPreview(); });
@@ -774,7 +790,7 @@ function renderSidebar(){
   });
   h+=`<div class="hint">Klik op tekst in het voorbeeld (prijzen, titels, alinea's) om deze direct te bewerken. Grijze prijzen = "Prijs op aanvraag"; typ een bedrag en de rij kleurt zwart. Tarieven per betaalmethode voer je in excl. transactiekosten — de tabel toont automatisch het gecombineerde tarief (klik op een prijs om het kale tarief te bewerken).</div>`;
   sb.innerHTML=h;
-  sb.querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('input',e=>{S.fields[el.dataset.f]=el.value; renderPreview();}));
+  sb.querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('input',e=>{S.fields[el.dataset.f]=el.value; renderPreview();})); bindGeldig(sb);
   sb.querySelectorAll('input[data-p]').forEach(el=>el.addEventListener('change',()=>{S.pages[el.dataset.p]=el.checked; if(el.dataset.p==='pos'){renderSidebar();} renderPreview();}));
   const vgl=sb.querySelector('#vglOn');
   if(vgl) vgl.addEventListener('change',()=>{ S.vergelijk=vgl.checked; renderSidebar(); renderPreview(); });
