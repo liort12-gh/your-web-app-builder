@@ -1576,6 +1576,12 @@ function pgPos(){
       ${payRows(list,key,icon)}
     </tbody></table>`;
   const bedrijf=esc(S.fields.bedrijf||'');
+  const ctapOnly=posOpt('ctap')&&!posOpt('smart')&&!posOpt('ttp');
+  const moBlock=`    <table class="ptable pos">${POSCOLS}<tbody>
+      ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief','Rate'))}
+      ${mo}
+    </tbody></table>
+    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>`;
   return `<div class="page pospage"><div class="pad">
     ${logoBlock()}
     <h2 class="sec" style="margin-bottom:2.5mm" contenteditable>${L('Tarief overzicht POS transacties','Rate overview POS transactions')}</h2>
@@ -1585,11 +1591,7 @@ ${posOpt('smart')?`    <h3 class="posh" style="margin-top:0" contenteditable>POS
       ${disc?posHead('HARDWARE',L('Tarief default','Default rate'),L('Tarief ','Rate ')+bedrijf):posHead('HARDWARE','',L('Tarief','Rate'))}
       ${hw}
     </tbody></table>`:''}
-    <table class="ptable pos">${POSCOLS}<tbody>
-      ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief','Rate'))}
-      ${mo}
-    </tbody></table>
-    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
+    ${ctapOnly?'':moBlock}
 ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead('FEE COMPONENT','',L('Tarief','Rate'))}
@@ -1599,6 +1601,7 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
     ${pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
     ${payTable('CREDIT CARDS',P.credit,'credit','card')}
+    ${ctapOnly?moBlock:''}
     ${icNote()}
     ${foot()}
   </div></div>`;
