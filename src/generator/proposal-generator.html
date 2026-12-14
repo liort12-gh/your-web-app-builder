@@ -717,7 +717,7 @@ function posDefaults(lang){
   const na=LL(lg,'n.v.t','n/a');
   return {
       hw:[{name:'P2 Smartpad',def:'\u20ac 349,-',nieuw:false,on:true},{name:'P2 Lite SE',def:'\u20ac 299,-',nieuw:false,on:false},{name:'P3 H',def:'\u20ac 349,-',nieuw:true,on:false},{name:'P3 KH',def:'\u20ac 329,-',nieuw:true,on:false},{name:'P3 Air',def:'\u20ac 399,-',nieuw:true,on:true},{name:'P3 Mix + Docker',def:'\u20ac 749,-',nieuw:false,on:true}],
-      mo:[{name:'Service fee*',val:'\u20ac 6,95'},{name:P('Connection fee per actieve device per maand**','Connection fee per active device per month**'),val:'\u20ac 2,95'}],
+      mo:[{name:P('Service fee (Sunmi Hardware)','Service fee (Sunmi hardware)','Frais de service (matériel Sunmi)'),val:'\u20ac 6,95'},{name:P('Connection fee / maand (per actieve terminal)','Connection fee / month (per active terminal)','Frais de connexion / mois (par terminal actif)'),val:'\u20ac 2,95'}],
       ttp:[{name:P('Licentie fee per actieve Tap to Pay device per maand','Licence fee per active Tap to Pay device per month'),val:'\u20ac 9,95'},{name:P('Opslag per Tap to Pay transactie','Markup per Tap to Pay transaction'),val:'\u20ac 0,06'}],
       dom:[{fl:'NL',name:P('Nederland (merchant in NL)','Netherlands (merchant in NL)'),val:na},{fl:'BE',name:P('Belgi\u00eb (merchant in BE)','Belgium (merchant in BE)'),val:na},{fl:'DE',name:P('Duitsland (merchant in DE)','Germany (merchant in DE)'),val:na},
              {fl:'ES',name:P('Spanje (merchant in ES)','Spain (merchant in ES)'),val:'0,80 %',on:false},
@@ -1535,7 +1535,6 @@ function pgPosOnly(){
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief per terminal','Rate per terminal'))}
       ${mo}
     </tbody></table>
-    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
     ${foot()}
   </div></div>`;
 }
@@ -1580,8 +1579,7 @@ function pgPos(){
   const moBlock=`    <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief','Rate'))}
       ${mo}
-    </tbody></table>
-    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>`;
+    </tbody></table>`;
   return `<div class="page pospage"><div class="pad">
     ${logoBlock()}
     <h2 class="sec" style="margin-bottom:2.5mm" contenteditable>${L('Tarief overzicht POS transacties','Rate overview POS transactions')}</h2>
@@ -2147,6 +2145,8 @@ function restoreState(rec){
   // older saves still carry the old iDEAL/Bancontact labels, with (+QR) and the country name
   const OLD_LBL={'iDEAL (+QR) (Nederland)':'iDEAL','iDEAL (+QR) (Netherlands)':'iDEAL','Bancontact (+QR) (België)':'Bancontact','Bancontact (+QR) (Belgium)':'Bancontact'};
   (S.rows||[]).forEach(r=>{ if(OLD_LBL[r.name]) r.name=OLD_LBL[r.name]; });
+  // older saves carry the old POS monthly fee labels
+  if(S.pos&&S.pos.mo){ const nm=posDefaults(S.lang).mo; const OLD_MO=[['Service fee*'],['Connection fee per actieve device per maand**','Connection fee per active device per month**','Frais de connexion par appareil actif par mois**']]; S.pos.mo.forEach((r,i)=>{ if(OLD_MO[i]&&OLD_MO[i].includes(r.name)&&nm[i]) r.name=nm[i].name; }); }
   if(S.pos && S.pos.credit && !S.pos.credit.some(r=>r.m==='s')){
     S.pos.credit.forEach(r=>{ if(r.k!=='amex') r.m='b'; });
     S.pos.credit=S.pos.credit.concat(posDefaults(S.lang).credit.filter(r=>r.m==='s'));
