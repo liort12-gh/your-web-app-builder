@@ -869,8 +869,9 @@ function renderSidebar(){
     return;
   }
   if(S.pages.pos){
-    h+=`<h3>POS hardware</h3>`;
-    S.pos.hw.forEach((r,i)=>{
+    h+=`<h3>POS oplossingen</h3>`+[['smart','SmartPOS (met hardware)'],['ctap','CTAP (zonder hardware)'],['ttp','Tap to Pay']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-posopt="${k}" ${posOpt(k)?'checked':''}> ${l}</label>`).join('');
+    if(posOpt('smart')) h+=`<h3>POS hardware</h3>`;
+    if(posOpt('smart')) S.pos.hw.forEach((r,i)=>{
       h+=`<label class="rowchk"><input type="checkbox" data-hw="${i}" ${r.on===false?'':'checked'}> ${esc(r.name)}</label>`;
     });
     if(S.pos.dom && S.pos.dom.some(r=>'on' in r)){
@@ -911,6 +912,7 @@ function renderSidebar(){
   const vglL=sb.querySelector('#vglLabel');
   if(vglL) vglL.addEventListener('input',()=>{ S.vergelijkLabel=vglL.value; renderPreview(); });
   sb.querySelectorAll('input[data-hw]').forEach(el=>el.addEventListener('change',()=>{ S.pos.hw[el.dataset.hw].on=el.checked; renderPreview(); }));
+  sb.querySelectorAll('input[data-posopt]').forEach(el=>el.addEventListener('change',()=>{ S.posOpts={...(S.posOpts||{}),[el.dataset.posopt]:el.checked}; renderSidebar(); renderPreview(); }));
   sb.querySelectorAll('input[data-dom]').forEach(el=>el.addEventListener('change',()=>{ S.pos.dom[el.dataset.dom].on=el.checked; renderPreview(); }));
   sb.querySelectorAll('input[data-r]').forEach(el=>el.addEventListener('change',()=>{S.rows[el.dataset.r].on=el.checked; cbMatch(); syncCatBoxes(); renderPreview();}));
   sb.querySelectorAll('input[data-cat]').forEach(el=>{
@@ -1513,6 +1515,7 @@ function pgPosOnly(){
   });
   let mo='';
   P.mo.forEach((r,i)=>{
+    if(i===0 && S.docType!=='pos' && !posOpt('smart')) return;
     mo+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="mo.${i}.name">${esc(r.name)}</td><td class="pr2"></td>`+
         `<td class="pr2 posval" contenteditable data-pos="mo.${i}.val">${esc(r.val)}</td></tr>`;
   });
@@ -1532,10 +1535,11 @@ function pgPosOnly(){
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief per terminal','Rate per terminal'))}
       ${mo}
     </tbody></table>
-    <div class="posnote" contenteditable>${L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
+    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
     ${foot()}
   </div></div>`;
 }
+function posOpt(k){ return !(S.posOpts&&S.posOpts[k]===false); }
 function pgPos(){
   if(S.docType==='pos') return pgPosOnly();
   const P=S.pos;
@@ -1551,6 +1555,7 @@ function pgPos(){
   });
   let mo='';
   P.mo.forEach((r,i)=>{
+    if(i===0 && S.docType!=='pos' && !posOpt('smart')) return;
     mo+=`<tr class="m"><td class="ic">${TERM_SVG}</td><td class="nm" contenteditable data-pos="mo.${i}.name">${esc(r.name)}</td><td class="pr2"></td>`+
         `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="mo.${i}.val">${esc(r.val)}</td></tr>`;
   });
@@ -1575,21 +1580,21 @@ function pgPos(){
     ${logoBlock()}
     <h2 class="sec" style="margin-bottom:2.5mm" contenteditable>${L('Tarief overzicht POS transacties','Rate overview POS transactions')}</h2>
     <p class="lead" style="margin-bottom:3mm" contenteditable>${L('Tarieven in dit voorstel worden vermeld in Euro (\u20ac) en zijn exclusief BTW. Onderstaande producten en diensten worden door MultiSafepay beschikbaar gesteld aan de partner om bij affiliates aan te bieden.','Rates in this proposal are stated in Euro (\u20ac) and exclude VAT. The products and services below are made available by MultiSafepay to the partner to offer to its affiliates.')}</p>
-    <h3 class="posh" style="margin-top:0" contenteditable>POS Hardware</h3>
+${posOpt('smart')?`    <h3 class="posh" style="margin-top:0" contenteditable>POS Hardware</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${disc?posHead('HARDWARE',L('Tarief default','Default rate'),L('Tarief ','Rate ')+bedrijf):posHead('HARDWARE','',L('Tarief','Rate'))}
       ${hw}
-    </tbody></table>
+    </tbody></table>`:''}
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief','Rate'))}
       ${mo}
     </tbody></table>
-    <div class="posnote" contenteditable>${L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
-    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
+    <div class="posnote" contenteditable>${(S.docType!=='pos'&&!posOpt('smart'))?L('** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.'):L('* Enkel van toepassing op SmartPOS devices<br>** Van toepassing op alle terminals (incl. SmartPOS, SoftPOS en CTAP). Connection fee zal enkel in rekening worden gebracht wanneer een terminal is gebonden aan een MultiSafepay account en niet voor inactieve vloot.','* Only applicable to SmartPOS devices<br>** Applicable to all terminals (incl. SmartPOS, SoftPOS and CTAP). The connection fee is only charged when a terminal is linked to a MultiSafepay account, not for an inactive fleet.')}</div>
+${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead('FEE COMPONENT','',L('Tarief','Rate'))}
       ${ttp}
-    </tbody></table>
+    </tbody></table>`:''}
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
     ${pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
@@ -2704,10 +2709,10 @@ function openCalc(){
     (P.dom||[]).forEach((r,i)=>{ if(r.on===false) return; prow.push({id:'pd'+i,name:'Debit '+r.fl+' (domestic)',parts:posParts(r.val)}); });
     (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+(pricingMode()==='semi'?' (Commercial EEA)':' (EEA)'),parts:pp}); });
     (P.credit||[]).forEach((r,i)=>{ if(!rowVisible(r)) return; const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
-    const t=(P.ttp||[])[1]; if(t) prow.push({id:'pt',name:t.name,parts:posParts(t.val)});
+    const t=(P.ttp||[])[1]; if(t&&(S.docType==='pos'||posOpt('ttp'))) prow.push({id:'pt',name:t.name,parts:posParts(t.val)});
   }
   const posRows=prow.filter(x=>x.parts);
-  const mo=(P.mo||[]).map((r,i)=>({id:'pm'+i,name:r.name,amt:(posParts(r.val)||{}).fixed||0,shown:r.val})).filter(x=>x.amt>0);
+  const mo=(P.mo||[]).map((r,i)=>({id:'pm'+i,name:r.name,amt:(i===0&&S.docType!=='pos'&&!posOpt('smart'))?0:((posParts(r.val)||{}).fixed||0),shown:r.val})).filter(x=>x.amt>0);
   const tr=x=>`<tr><td>${esc(x.name)}${x.parts.ic?' <span title="IC++: alleen de opslag is meegerekend" style="color:#8A97A0">*</span>':''}</td><td class="rate">${esc(x.parts.shown)}</td><td class="r" style="width:130px"><input data-calctx="${x.id}" inputmode="numeric" placeholder="0"></td><td class="r rev" data-calcrev="${x.id}">—</td></tr>`;
   const aovIn=(id,l)=>`<div style="display:flex;align-items:center;gap:8px;margin:10px 0 4px"><label style="font:600 12px 'Inter';color:#5A6B76">${l}</label><input class="aov" id="${id}" placeholder="bijv. 85,00"></div>`;
   const modal=document.createElement('div');
