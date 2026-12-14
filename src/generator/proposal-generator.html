@@ -1585,7 +1585,7 @@ function pgPos(){
       ${payRows(list,key,icon)}
     </tbody></table>`;
   const bedrijf=esc(S.fields.bedrijf||'');
-  const ctapOnly=posOpt('ctap')&&!posOpt('smart')&&!posOpt('ttp');
+  const moBelow=!posOpt('smart');
   const moBlock=`    <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead(L('MAANDELIJKS','MONTHLY'),'',L('Tarief','Rate'))}
       ${mo}
@@ -1599,7 +1599,7 @@ ${posOpt('smart')?`    <h3 class="posh" style="margin-top:0" contenteditable>POS
       ${disc?posHead('HARDWARE',L('Tarief default','Default rate'),L('Tarief ','Rate ')+bedrijf):posHead('HARDWARE','',L('Tarief','Rate'))}
       ${hw}
     </tbody></table>`:''}
-    ${ctapOnly?'':moBlock}
+    ${moBelow?'':moBlock}
 ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     <table class="ptable pos">${POSCOLS}<tbody>
       ${posHead('FEE COMPONENT','',L('Tarief','Rate'))}
@@ -1609,7 +1609,7 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
     ${pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
     ${payTable('CREDIT CARDS',P.credit,'credit','card')}
-    ${ctapOnly?moBlock:''}
+    ${moBelow?moBlock:''}
     ${icNote()}
     ${foot()}
   </div></div>`;
