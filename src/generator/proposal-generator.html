@@ -719,7 +719,7 @@ function posDefaults(lang){
       hw:[{name:'P2 Smartpad',def:'\u20ac 349,00',nieuw:false,on:true},{name:'P2 Lite SE',def:'\u20ac 299,00',nieuw:false,on:false},{name:'P3 H',def:'\u20ac 349,00',nieuw:true,on:false},{name:'P3 KH',def:'\u20ac 329,00',nieuw:true,on:false},{name:'P3 Air',def:'\u20ac 399,00',nieuw:true,on:true},{name:'P3 Mix + Docker',def:'\u20ac 749,00',nieuw:false,on:true}],
       mo:[{name:P('Service fee (per actieve Sunmi Hardware)','Service fee (per active Sunmi hardware)','Frais de service (par matériel Sunmi actif)'),val:'\u20ac 6,95'},{name:P('Connection fee / maand (per actieve terminal)','Connection fee / month (per active terminal)','Frais de connexion / mois (par terminal actif)'),val:'\u20ac 2,95'}],
       ttp:[{name:P('Licentie fee per actieve Tap to Pay device per maand','Licence fee per active Tap to Pay device per month'),val:'\u20ac 9,95'},{name:P('Opslag per Tap to Pay transactie','Markup per Tap to Pay transaction'),val:'\u20ac 0,06'}],
-      dom:[{fl:'NL',name:P('Nederland (merchant in NL)','Netherlands (merchant in NL)'),val:na},{fl:'BE',name:P('Belgi\u00eb (merchant in BE)','Belgium (merchant in BE)'),val:na},{fl:'DE',name:P('Duitsland (merchant in DE)','Germany (merchant in DE)'),val:na},
+      dom:[{fl:'NL',name:P('Nederland (merchant in NL)','Netherlands (merchant in NL)'),val:na,on:true},{fl:'BE',name:P('Belgi\u00eb (merchant in BE)','Belgium (merchant in BE)'),val:na,on:true},{fl:'DE',name:P('Duitsland (merchant in DE)','Germany (merchant in DE)'),val:na,on:true},
              {fl:'ES',name:P('Spanje (merchant in ES)','Spain (merchant in ES)'),val:'0,80 %',on:false},
              {fl:'IT',name:P('Itali\u00eb (merchant in IT)','Italy (merchant in IT)'),val:'0,80 %',on:false},
              {fl:'FR',name:P('Frankrijk (merchant in FR)','France (merchant in FR)'),val:'\u20ac 0,05 + 0,80 %',on:false},
@@ -884,9 +884,9 @@ function renderSidebar(){
     if(posOpt('smart')) S.pos.hw.forEach((r,i)=>{
       h+=`<label class="rowchk"><input type="checkbox" data-hw="${i}" ${r.on===false?'':'checked'}> ${esc(r.name)}</label>`;
     });
-    if(S.pos.dom && S.pos.dom.some(r=>'on' in r)){
+    if(S.pos.dom && S.pos.dom.length){
       h+=`<h3>POS debit domestic</h3>`;
-      S.pos.dom.forEach((r,i)=>{ if(!('on' in r)) return; h+=`<label class="rowchk"><input type="checkbox" data-dom="${i}" ${r.on===false?'':'checked'}> ${esc(r.name)}</label>`; });
+      S.pos.dom.forEach((r,i)=>{ h+=`<label class="rowchk"><input type="checkbox" data-dom="${i}" ${r.on===false?'':'checked'}> ${esc(r.name)}</label>`; });
     }
   }
   h+=`<h3>Betaalmethoden</h3>`;
