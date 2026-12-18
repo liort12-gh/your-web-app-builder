@@ -1855,12 +1855,24 @@ document.addEventListener('focusout',ev=>{
   if(el.dataset.ek===undefined) return;
   const src=_ntED[+el.dataset.ek]; if(!src||!src.isConnected) return;
   const up=getComputedStyle(el).textTransform==='uppercase';
-  if(el.innerHTML===el.dataset.ov) return;
-  if(el.dataset.mode==='t'){ const t=el.textContent.replace(/\s+/g,' ').trim(); if(up&&t===src.textContent.replace(/\s+/g,' ').trim().toUpperCase()) return; src.textContent=t; }
+  const fz=el.dataset.fz==='1'; delete el.dataset.fz;
+  if(el.innerHTML===el.dataset.ov && !fz) return;
+  if(el.dataset.mode==='t'){ const t=el.textContent.replace(/\s+/g,' ').trim(); if(!fz&&up&&t===src.textContent.replace(/\s+/g,' ').trim().toUpperCase()) return; src.textContent=t; }
   else { const c=el.cloneNode(true); c.querySelectorAll('[data-ek]').forEach(x=>{x.removeAttribute('data-ek');x.removeAttribute('data-ov');}); src.innerHTML=c.innerHTML; }
   src.dispatchEvent(new Event('input',{bubbles:true})); src.dispatchEvent(new Event('blur')); src.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));
   scheduleNewTpl();
 });
+// entering a field runs the classic field's own focus rule (placeholders such as n.v.t. clear, so typing starts right away)
+let _ntRefocus=false;
+document.addEventListener('focusin',ev=>{
+  const el=ev.target; if(_ntRefocus||!el||!el.closest||!el.closest('#preview2')||!el.dataset||el.dataset.ek===undefined||el.dataset.mode!=='t') return;
+  const src=_ntED[+el.dataset.ek]; if(!src||!src.isConnected) return;
+  const before=src.textContent;
+  src.dispatchEvent(new Event('focus'));
+  if(src.textContent===before) return;
+  el.textContent=src.textContent.replace(/\s+/g,' ').trim(); el.dataset.fz='1'; ntCaretEnd(el);
+});
+function ntCaretEnd(el){ try{ const r=document.createRange(); r.selectNodeContents(el); r.collapse(false); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); }catch(_){} }
 function scheduleNewTpl(){
   document.body.classList.toggle('tpl-new', tplNew());
   clearTimeout(_ntTimer);
@@ -1869,6 +1881,9 @@ function scheduleNewTpl(){
 }
 function renderNewTpl(){
   const root=document.getElementById('preview2'); if(!root||!tplNew()) return;
+  // rebuilding empties the preview, so remember where the user was scrolled to and which field they were in
+  const keepTop=root.scrollTop, act=root.contains(document.activeElement)?document.activeElement:null;
+  const keep=act&&act.dataset?{sel:act.dataset.ek!==undefined?`[data-ek="${act.dataset.ek}"]`:(act.dataset.sig?`[data-sig="${act.dataset.sig}"]`:''),fz:act.dataset.fz==='1',dirty:act.dataset.ek!==undefined&&act.dataset.mode==='t'&&act.innerHTML!==act.dataset.ov,text:act.textContent}:null;
   const P=[...document.querySelectorAll('#preview .page')];
   const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
   // in-document editing: each editable copy points back at its classic source element
@@ -1993,6 +2008,9 @@ function renderNewTpl(){
   // the PDF writer draws raw text, so bake CSS uppercase into the text itself
   root.querySelectorAll('*').forEach(el=>{ if(getComputedStyle(el).textTransform!=='uppercase') return; el.childNodes.forEach(n=>{ if(n.nodeType===3) n.textContent=n.textContent.toUpperCase(); }); });
   root.querySelectorAll('[data-ek]').forEach(el=>{ el.dataset.ov=el.innerHTML; });
+  root.scrollTop=keepTop;
+  if(keep&&keep.sel){ const ne=root.querySelector(keep.sel); if(ne){ _ntRefocus=true; try{ ne.focus({preventScroll:true}); }finally{ _ntRefocus=false; }
+    if(keep.dirty||keep.fz){ ne.textContent=keep.text; ne.dataset.fz='1'; } ntCaretEnd(ne); } }
 }
 
 function renderAll(){
