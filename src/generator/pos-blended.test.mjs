@@ -52,7 +52,10 @@ test('blended POS shows one combined editable entry with both card logos', () =>
   assert.ok(!output.includes('data-pos="blend.1.val"'));
   assert.ok(!output.includes('Visa Debit'));
   assert.ok(!output.includes('Visa Credit Consumer EEA'));
-  assert.ok(!output.includes('American Express'));
+  assert.ok(output.includes('American Express'));
+  assert.ok(output.includes('data-pos="credit.2.val"'));
+  assert.ok(!output.includes('data-pos="credit.0.val"'));
+  assert.ok(!output.includes('data-pos="credit.1.val"'));
 });
 
 test('semi-blended POS keeps detailed card rows instead of the blended entries', () => {
@@ -112,4 +115,27 @@ test('previous separate rates are retained while the first rate becomes combined
     assert.equal(pos.blend[0].name, expected);
     assert.equal(pos.blend[0].val, '0,85 %');
   }
+ });
+
+ test('blended POS retains the saved AMEX rate and respects a disabled AMEX row', () => {
+  const { S, pgPos } = setup();
+  S.pos.credit[2].val = '2,25 %';
+  assert.match(pgPos(), /data-pos="credit.2.val">2,25 %/);
+  S.pos.credit[2].on = false;
+  assert.ok(!pgPos().includes('data-pos="credit.2.val"'));
+ });
+
+ test('blended calculator includes the separate saved AMEX rate, not Visa credit', () => {
+  const calc = html.slice(html.indexOf('function openCalc(){'), html.indexOf('  const posRows=prow.filter'));
+  const { S } = setup();
+  S.pages = { pos: true };
+  S.showEcom = false;
+  S.pos.credit[2].val = '2,25 %';
+  const ctx = { S, pricingMode: () => 'blended', rowVisible: () => true,
+    posParts: val => ({ shown: val }), posOpt: () => false };
+  const rows = runInNewContext(calc + '\nreturn prow; } openCalc()', ctx);
+  assert.equal(rows.find(r => r.id === 'pc2').parts.shown, '2,25 %');
+  assert.ok(!rows.some(r => r.id === 'pc0' || r.id === 'pc1'));
+  S.pos.credit[2].on = false;
+  assert.ok(!runInNewContext(calc + '\nreturn prow; } openCalc()', ctx).some(r => r.id === 'pc2'));
  });
