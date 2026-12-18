@@ -724,10 +724,23 @@ function posDefaults(lang){
              {fl:'IT',name:P('Itali\u00eb (merchant in IT)','Italy (merchant in IT)'),val:'0,80 %',on:false},
              {fl:'FR',name:P('Frankrijk (merchant in FR)','France (merchant in FR)'),val:'\u20ac 0,05 + 0,80 %',on:false},
              {fl:'LU',name:P('Luxemburg (merchant in LU)','Luxembourg (merchant in LU)'),val:'\u20ac 0,05 + 0,80 %',on:false}],
+      blend:[{k:'debit',name:P('Debit cards','Debit cards','Cartes de débit'),val:na},{k:'credit',name:P('Credit cards','Credit cards','Cartes de crédit'),val:na}],
       nondom:[{k:'visa',name:'Visa Debit',val:na},{k:'mastercard',name:'Mastercard Debit',val:na}],
       credit:[{k:'visa',name:'Visa Credit',val:na,m:'b'},{k:'mastercard',name:'Mastercard Credit',val:na,m:'b'},{k:'amex',name:'American Express',val:na}].concat(POS_SEMI().map(r=>({...r,val:na})))
   };
 }
+/* blended POS has one debit and one credit rate; seed older saves from their Visa rows */
+function ensurePosBlended(pos, lang){
+  if(!pos) return;
+  const old=Array.isArray(pos.blend)?pos.blend:[];
+  const rows=posDefaults(lang||'nl').blend.map((r,i)=>old[i]?{...r,...old[i]}:r);
+  const debit=(pos.nondom||[]).find(r=>r && r.k==='visa') || (pos.nondom||[])[0];
+  const credit=(pos.credit||[]).find(r=>r && r.k==='visa' && r.m!=='s') || (pos.credit||[])[0];
+  if(!old[0] && debit && debit.val!=null) rows[0].val=debit.val;
+  if(!old[1] && credit && credit.val!=null) rows[1].val=credit.val;
+  pos.blend=rows;
+}
+
 /* older saves write terminal prices as "€ 349,-"; the rest of the proposal shows two decimals */
 function normalizeTerminalPrices(pos){
   if(!pos || !Array.isArray(pos.hw)) return;
@@ -844,7 +857,7 @@ function renderSidebar(){
     <div class="hint">Uitzetten voor een offerte met alleen POS.</div>
     <h3>Prijsmodel creditcards</h3>
     ${[['blended','Blended (standaard)'],['semi','Semi-blended'],['icpp','IC++']].map(([v,t])=>`<label class="chk"><input type="radio" name="pricingMode" value="${v}" ${pricingMode()===v?'checked':''}> ${t}</label>`).join('')}
-    <div class="hint">Blended: één tarief per merk. Semi-blended: tarief per kaarttype (Consumer EEA, Commercial EEA, non-EEA) voor Visa en Mastercard. IC++ zet "IC++" achter de tarieven van Visa en Mastercard (ECOM) en van niet-binnenlandse debitcards en creditcards zonder Amex (POS).</div>
+    <div class="hint">Blended: ECOM één tarief per merk; POS één tarief voor debit en één voor credit. Semi-blended: tarief per kaarttype (Consumer EEA, Commercial EEA, non-EEA) voor Visa en Mastercard. IC++ zet "IC++" achter de tarieven van Visa en Mastercard (ECOM) en van niet-binnenlandse debitcards en creditcards zonder Amex (POS).</div>
     <h3>Transactiekosten</h3>
     ${[['standard','Opgeteld bij elk tarief (standaard)'],['page','Alleen op de financiële pagina'],['permethod','Vaste kosten per betaalmethode']].map(([v,t])=>`<label class="chk"><input type="radio" name="txMode" value="${v}" ${txMode()===v?'checked':''}> ${t}</label>`).join('')}
     <div class="hint">Standaard: de transactiekosten staan op de financiële pagina en zijn al opgeteld bij elk tarief in de ECOM-tabel. Alleen op de financiële pagina: de ECOM-tabel toont de tarieven zonder transactiekosten. Vaste kosten per betaalmethode: de aparte transactiekosten verdwijnen van de financiële pagina en het vaste bedrag staat bij elke betaalmethode (bijv. een eigen vast bedrag per kaarttype); de getoonde tarieven blijven bij het aanzetten gelijk.</div>`:''}
@@ -952,7 +965,7 @@ function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 
 /* ---------- page templates ---------- */
 function logoBlock(){return `<div class="plogo">${MARK}<span class="wm"><span class="lt">Multi</span>Safepay</span></div>`}
-function foot(){return `<div class="pfoot"><span contenteditable data-copy="footer">${copyOf('footerLabel')}</span><span class="pn"></span></div>`}
+function foot(){return `<div class="pfoot"><span contenteditable data-copy="footerLabel">${copyOf('footerLabel')}</span><span class="pn"></span></div>`}
 
 function pgCover(){
   const isP=S.docType==='partner', F=S.fields;
@@ -1301,9 +1314,13 @@ function stfSelList(){
   const box=(k,name)=>`<label class="chk"><input type="checkbox" data-stfsel="${k}" ${stfSelOn(k)?'checked':''}> ${esc(name)}</label>`;
   let h='<div class="fld" style="margin-top:8px"><label>Staffel voor betaalmethoden</label>';
   if(S.showEcom!==false){ h+='<div class="hint" style="margin:4px 0 2px">ECOM</div>'; S.rows.forEach((r,i)=>{ if(r.on && rowVisible(r)) h+=box('e.'+i, r.name); }); }
-  if(S.pages && S.pages.pos && S.pos){ [['dom','POS debit domestic'],['nondom','POS debit'],['credit','POS credit']].forEach(([key,t])=>{
-    const list=S.pos[key]||[]; const idx=(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).filter(i=>list[i].on!==false && rowVisible(list[i]));
-    if(!idx.length) return; h+=`<div class="hint" style="margin:6px 0 2px">${t}</div>`; idx.forEach(i=>{ h+=box(`p.${key}.${i}`, list[i].name); }); }); }
+  if(S.pages && S.pages.pos && S.pos){
+    const posLists=pricingMode()==='blended' ? [['dom','POS debit domestic'],['blend','POS blended fee']] : [['dom','POS debit domestic'],['nondom','POS debit'],['credit','POS credit']];
+    posLists.forEach(([key,t])=>{
+      const list=S.pos[key]||[]; const idx=(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).filter(i=>list[i].on!==false && rowVisible(list[i]));
+      if(!idx.length) return; h+=`<div class="hint" style="margin:6px 0 2px">${t}</div>`; idx.forEach(i=>{ h+=box(`p.${key}.${i}`, list[i].name); });
+    });
+  }
   return h+'<div class="hint">Onder elke gekozen betaalmethode komen extra rijen met de staffeltarieven.</div></div>';
 }
 function stfCount(kind){ if(kind==='p' && (S.staffelNPos===2||S.staffelNPos===3)) return S.staffelNPos; if(kind==='max') return Math.max(stfCount('e'),stfCount('p')); return S.staffelN===2 ? 2 : 3; }
@@ -1574,15 +1591,15 @@ function pgPos(){
         `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="ttp.${i}.val">${esc(r.val)}</td></tr>`;
   });
   const stf=stfColsOn(), stfR=stfRowsOn();
-  const payRows=(list,key,icon)=>(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).map(i=>{ const r=list[i]; return (r.on===false || !rowVisible(r)) ? '' :
-    `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
+  const payRows=(list,key,icon,offset)=>(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).map(local=>{ const r=list[local], i=local+(offset||0); return (r.on===false || !rowVisible(r)) ? '' :
+    `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:icon==='none'?'':`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
     (stf?'':`<td class="pr2"></td>`)+
     `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="${key}.${i}.val">${esc(icSfx(r.val, icPosOk(key,r)))}</td>`+
     (stf?[1,2].slice(0,stfCount('p')-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`+
     ((stfR&&stfSelOn(`p.${key}.${i}`))?stfSubRows(`p.${key}.${i}`, icPosOk(key,r), 1, 'pr2 posval'):''); }).join('');
-  const payTable=(label,list,key,icon)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
+  const payTable=(label,list,key,icon,offset)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
       ${stf?`<tr class="phead"><td colspan="2" contenteditable>${label}</td>${stfHead('td','vh','p')}</tr>`:posHead(label,'',L('Tarief','Rate'))}
-      ${payRows(list,key,icon)}
+      ${payRows(list,key,icon,offset)}
     </tbody></table>`;
   const bedrijf=esc(S.fields.bedrijf||'');
   const moBelow=!posOpt('smart');
@@ -1607,8 +1624,8 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     </tbody></table>`:''}
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
-    ${pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
-    ${payTable('CREDIT CARDS',P.credit,'credit','card')}
+    ${pricingMode()==='blended'?payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.blend.slice(0,1),'blend','none'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
+    ${pricingMode()==='blended'?payTable('CREDIT CARDS',P.blend.slice(1,2),'blend','none',1):payTable('CREDIT CARDS',P.credit,'credit','card')}
     ${moBelow?moBlock:''}
     ${icNote()}
     ${foot()}
@@ -1808,7 +1825,7 @@ function relocalize(from,to){
     if(r.price===a[i].price) r.price=b[i].price;
   });
   const pa=posDefaults(from), pb=posDefaults(to);
-  ['hw','mo','ttp','dom','nondom','credit'].forEach(k=>{
+  ['hw','mo','ttp','dom','blend','nondom','credit'].forEach(k=>{
     (S.pos[k]||[]).forEach((row,i)=>{
       if(!pa[k][i]||!pb[k][i]) return;
       if(row.name===pa[k][i].name) row.name=pb[k][i].name;
@@ -1829,7 +1846,9 @@ function previewPages(){ return [...document.querySelectorAll(tplNew()?'#preview
 let _ntTimer=null, _ntED=[];
 // edits typed in the new-style preview are written into the classic source element, so state, save and positional capture stay on one path
 document.addEventListener('focusout',ev=>{
-  const el=ev.target; if(!el||!el.closest||!el.closest('#preview2')||!el.dataset||el.dataset.ek===undefined) return;
+  const el=ev.target; if(!el||!el.closest||!el.closest('#preview2')||!el.dataset) return;
+  if(el.dataset.sig){ if(!S.sig) S.sig={}; S.sig[el.dataset.sig]=el.textContent.trim(); return; }
+  if(el.dataset.ek===undefined) return;
   const src=_ntED[+el.dataset.ek]; if(!src||!src.isConnected) return;
   const up=getComputedStyle(el).textTransform==='uppercase';
   if(el.innerHTML===el.dataset.ov) return;
@@ -1931,8 +1950,14 @@ function renderNewTpl(){
   const bottom=(pg,el)=>el.offsetTop+el.offsetHeight;
   logical.forEach(LG=>{
     let pg=mk(LG,true);
-    if(LG.legal){ const c=document.createElement('div'); c.className='cols'; c.innerHTML=LG.legal; pg.appendChild(c);
-      let fs=10.5; while(pg.scrollHeight>pg.offsetHeight-70 && fs>7){ fs-=.25; c.style.fontSize=fs+'px'; c.style.lineHeight='1.5'; } }
+    if(LG.legal){
+      const c=document.createElement('div'); c.className='cols'; c.innerHTML=LG.legal; pg.appendChild(c);
+      const extras=LG.blocks.map(bh=>{ const w=document.createElement('div'); w.innerHTML=bh; pg.appendChild(w); return w; });
+      let fs=11;
+      const fits=()=>[c,...extras].every(el=>bottom(pg,el)<=LIM());
+      while(!fits() && fs>7){ fs=Math.max(7,fs-.25); c.style.fontSize=fs+'px'; c.style.lineHeight='1.5'; }
+      return;
+    }
     LG.blocks.forEach(bh=>{
       const w=document.createElement('div'); w.innerHTML=bh; pg.appendChild(w);
       if(bottom(pg,w)<=LIM()) return;
@@ -1953,8 +1978,9 @@ function renderNewTpl(){
     const defs=sigFieldDefs(isP).filter(f=>!f.sub&&!f.image&&f.key!=='partij');
     const v=k=>esc((S.sig||{})[k]||'');
     const left=`<div class="sg"><div class="eb" style="margin:0;color:#0B2538">${isP?'Partner':'Merchant'}</div>${defs.map(f=>`<div class="f"><small>${esc(f.label.replace(/:$/,''))}</small><div class="v">${v(f.key)||'&nbsp;'}</div></div>`).join('')}<div class="box">${S.signature?`<img src="${S.signature}" alt="">`:L('Handtekening tekenbevoegde','Signature of authorised signatory','Signature du signataire autorisé')}</div></div>`;
-    const rf=[[L('Bedrijfsnaam','Company name','Raison sociale'),'MultiSafepay B.V.'],[L('Voor- en achternaam','First and last name','Prénom et nom'),''],[L('Functie','Position','Fonction'),''],[L('Datum en plaats','Date and place','Date et lieu'),'']];
-    const right=`<div class="sg"><div class="eb" style="margin:0;color:#0B2538">MultiSafepay</div>${rf.map(([k,x])=>`<div class="f"${k?'':' style="border-bottom-color:transparent"'}><small>${k||'&nbsp;'}</small><div class="v">${x||'&nbsp;'}</div></div>`).join('')}<div class="box">${L('Handtekening','Signature','Signature')}</div></div>`;
+    const rf=[['mspCompany',L('Bedrijfsnaam','Company name','Raison sociale'),'MultiSafepay B.V.'],['mspName',L('Voor- en achternaam','First and last name','Prénom et nom'),''],['mspRole',L('Functie','Position','Fonction'),''],['mspDate',L('Datum en plaats','Date and place','Date et lieu'),'']];
+    const mv=(k,d)=>esc(S.sig&&S.sig[k]!==undefined?S.sig[k]:d);
+    const right=`<div class="sg"><div class="eb" style="margin:0;color:#0B2538">MultiSafepay</div>${rf.map(([key,k,x])=>`<div class="f"><small>${k}</small><div class="v" contenteditable data-sig="${key}">${mv(key,x)||'&nbsp;'}</div></div>`).join('')}<div class="box" contenteditable data-sig="mspSignature">${mv('mspSignature',L('Handtekening','Signature','Signature'))}</div></div>`;
     pg.insertAdjacentHTML('beforeend',`<div class="sig" style="margin-top:30px">${left}${right}</div>`);
   }
   const n=pages.length, pad=x=>String(x).padStart(2,'0');
@@ -2163,6 +2189,7 @@ function restoreState(rec){
     S.pos.credit.forEach(r=>{ if(r.k!=='amex') r.m='b'; });
     S.pos.credit=S.pos.credit.concat(posDefaults(S.lang).credit.filter(r=>r.m==='s'));
   }
+  ensurePosBlended(S.pos,S.lang);
   if(rec.copy) Object.keys(rec.copy).forEach(k=>{ if(COPY[k]) COPY[k]=rec.copy[k]; });
   renderAll();
   applyEdits(rec.edits);
@@ -2722,8 +2749,12 @@ function openCalc(){
   const P=S.pos||{}, prow=[];
   if(posOn){
     (P.dom||[]).forEach((r,i)=>{ if(r.on===false) return; prow.push({id:'pd'+i,name:'Debit '+r.fl+' (domestic)',parts:posParts(r.val)}); });
-    (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+(pricingMode()==='semi'?' (Commercial EEA)':' (EEA)'),parts:pp}); });
-    (P.credit||[]).forEach((r,i)=>{ if(!rowVisible(r)) return; const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
+    if(pricingMode()==='blended'){
+      (P.blend||[]).forEach((r,i)=>prow.push({id:'pb'+i,name:r.name,parts:posParts(r.val)}));
+    } else {
+      (P.nondom||[]).forEach((r,i)=>{ const pp=posParts(r.val); if(pp) pp.ic=icPosOk('nondom',r)&&S.icpp; prow.push({id:'pn'+i,name:r.name+(pricingMode()==='semi'?' (Commercial EEA)':' (EEA)'),parts:pp}); });
+      (P.credit||[]).forEach((r,i)=>{ if(!rowVisible(r)) return; const pp=posParts(r.val); if(pp) pp.ic=icPosOk('credit',r)&&S.icpp; prow.push({id:'pc'+i,name:r.name,parts:pp}); });
+    }
     const t=(P.ttp||[])[1]; if(t&&(S.docType==='pos'||posOpt('ttp'))) prow.push({id:'pt',name:t.name,parts:posParts(t.val)});
   }
   const posRows=prow.filter(x=>x.parts);

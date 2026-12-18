@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const html = readFileSync(new URL('./proposal-generator.html', import.meta.url), 'utf8');
+const defaults = html.slice(html.indexOf('function posDefaults(lang){'), html.indexOf('function defaultState(dt, lang){'));
+const render = html.slice(html.indexOf('function pgPos(){'), html.indexOf('function pgSig(){'));
+
+function setup() {
+  const ctx = {
+    LL: (lg, nl, en, fr) => lg === 'fr' ? fr || en : lg === 'en' ? en : nl,
+    POS_SEMI: () => [
+      { k: 'visa', name: 'Visa Credit Consumer EEA', m: 's' },
+      { k: 'mastercard', name: 'Mastercard Credit Consumer EEA', m: 's' },
+    ],
+    S: { docType: 'partner', fields: {}, poskorting: 0, pricing: 'blended' },
+    posOpt: () => false,
+    stfColsOn: () => false,
+    stfRowsOn: () => false,
+    rowVisible: r => !r.m || r.m === (ctx.S.pricing === 'semi' ? 's' : 'b'),
+    pricingMode: () => ctx.S.pricing,
+    hwTarief: r => r.def,
+    posGray: () => '',
+    esc: v => v,
+    posCreditOrder: list => list.map((_, i) => i),
+    icSfx: v => v,
+    icPosOk: () => false,
+    posHead: label => `<tr><td>${label}</td></tr>`,
+    L: nl => nl,
+    logoBlock: () => '',
+    foot: () => '',
+    icNote: () => '',
+    POSCOLS: '',
+    TERM_SVG: '',
+    PHONE_SVG: '',
+    FLAGS: {},
+    A: {},
+  };
+  const fns = runInNewContext(`${defaults}\n${render}\n({posDefaults, ensurePosBlended, pgPos})`, ctx);
+  ctx.S.pos = fns.posDefaults('nl');
+  return { ...fns, S: ctx.S };
+}
+
+test('blended POS shows one editable debit entry and one editable credit entry', () => {
+  const { pgPos } = setup();
+  const output = pgPos();
+  assert.ok(output.includes('Debit cards'));
+  assert.ok(output.includes('Credit cards'));
+  assert.ok(output.includes('data-pos="blend.0.val"'));
+  assert.ok(output.includes('data-pos="blend.1.val"'));
+  assert.ok(!output.includes('Visa Debit'));
+  assert.ok(!output.includes('Visa Credit Consumer EEA'));
+  assert.ok(!output.includes('American Express'));
+});
+
+test('semi-blended POS keeps detailed card rows instead of the blended entries', () => {
+  const { S, pgPos } = setup();
+  S.pricing = 'semi';
+  const output = pgPos();
+  assert.ok(output.includes('Visa Credit Consumer EEA'));
+  assert.ok(output.includes('Mastercard Credit Consumer EEA'));
+  assert.ok(output.includes('American Express'));
+  assert.ok(!output.includes('data-pos="blend.0.val"'));
+  assert.ok(!output.includes('data-pos="blend.1.val"'));
+});
+
+test('older saved proposals seed blended rates from their existing Visa rows', () => {
+  const { ensurePosBlended } = setup();
+  const pos = {
+    nondom: [{ k: 'visa', name: 'Visa Debit', val: '0,80 %' }],
+    credit: [{ k: 'visa', name: 'Visa Credit', val: '1,20 %', m: 'b' }],
+  };
+  ensurePosBlended(pos, 'nl');
+  assert.equal(pos.blend.length, 2);
+  assert.equal(pos.blend[0].name, 'Debit cards');
+  assert.equal(pos.blend[0].val, '0,80 %');
+  assert.equal(pos.blend[1].name, 'Credit cards');
+  assert.equal(pos.blend[1].val, '1,20 %');
+});
+
+test('existing blended names and rates survive normalization', () => {
+  const { ensurePosBlended } = setup();
+  const pos = {
+    blend: [
+      { name: 'Custom debit', val: '0,55 %' },
+      { name: 'Custom credit', val: '1,05 %' },
+    ],
+    nondom: [{ k: 'visa', val: '0,80 %' }],
+    credit: [{ k: 'visa', val: '1,20 %', m: 'b' }],
+  };
+  ensurePosBlended(pos, 'nl');
+  assert.equal(pos.blend[0].name, 'Custom debit');
+  assert.equal(pos.blend[0].val, '0,55 %');
+  assert.equal(pos.blend[1].name, 'Custom credit');
+  assert.equal(pos.blend[1].val, '1,05 %');
+});
