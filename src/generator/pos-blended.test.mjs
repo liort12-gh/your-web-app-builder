@@ -45,7 +45,7 @@ function setup() {
 test('blended POS shows one combined editable entry with both card logos', () => {
   const { pgPos } = setup();
   const output = pgPos();
-  assert.ok(output.includes('Creditcards en Debitcards non-domestic (EEA)'));
+  assert.ok(output.includes('Creditcards en Debitcards non-domestic'));
   assert.ok(output.includes('alt="Mastercard" src="mastercard-logo"'));
   assert.ok(output.includes('alt="Visa" src="visa-logo"'));
   assert.ok(output.includes('data-pos="blend.0.val"'));
@@ -74,7 +74,7 @@ test('older saved proposals seed blended rates from their existing Visa rows', (
   };
   ensurePosBlended(pos, 'nl');
   assert.equal(pos.blend.length, 1);
-  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic (EEA)');
+  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic');
   assert.equal(pos.blend[0].val, '0,80 %');
 
 });
@@ -90,7 +90,7 @@ test('previous separate rates are retained while the first rate becomes combined
     credit: [{ k: 'visa', val: '1,20 %', m: 'b' }],
   };
   ensurePosBlended(pos, 'nl');
-  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic (EEA)');
+  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic');
   assert.equal(pos.blend[0].val, '0,55 %');
   assert.equal(pos.blend.length, 1);
   assert.equal(pos.blendLegacy[1].name, 'Custom credit');
@@ -99,3 +99,17 @@ test('previous separate rates are retained while the first rate becomes combined
   assert.equal(pos.blend[0].val, '0,55 %');
   assert.equal(pos.blendLegacy.length, 2);
 });
+
+ test('older combined default labels drop the region suffix without changing rates', () => {
+  const { ensurePosBlended } = setup();
+  for (const [lang, name, expected] of [
+    ['nl', 'Creditcards en Debitcards non-domestic (EEA)', 'Creditcards en Debitcards non-domestic'],
+    ['en', 'Credit cards and Debit cards non-domestic (EEA)', 'Credit cards and Debit cards non-domestic'],
+    ['fr', 'Cartes de crédit et de débit non domestiques (EEE)', 'Cartes de crédit et de débit non domestiques'],
+  ]) {
+    const pos = { blend: [{ k: 'combined', name, val: '0,85 %' }] };
+    ensurePosBlended(pos, lang);
+    assert.equal(pos.blend[0].name, expected);
+    assert.equal(pos.blend[0].val, '0,85 %');
+  }
+ });

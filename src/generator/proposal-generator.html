@@ -724,7 +724,7 @@ function posDefaults(lang){
              {fl:'IT',name:P('Itali\u00eb (merchant in IT)','Italy (merchant in IT)'),val:'0,80 %',on:false},
              {fl:'FR',name:P('Frankrijk (merchant in FR)','France (merchant in FR)'),val:'\u20ac 0,05 + 0,80 %',on:false},
              {fl:'LU',name:P('Luxemburg (merchant in LU)','Luxembourg (merchant in LU)'),val:'\u20ac 0,05 + 0,80 %',on:false}],
-      blend:[{k:'combined',name:P('Creditcards en Debitcards non-domestic (EEA)','Credit cards and Debit cards non-domestic (EEA)','Cartes de crédit et de débit non domestiques (EEE)'),val:na}],
+      blend:[{k:'combined',name:P('Creditcards en Debitcards non-domestic','Credit cards and Debit cards non-domestic','Cartes de crédit et de débit non domestiques'),val:na}],
       nondom:[{k:'visa',name:'Visa Debit',val:na},{k:'mastercard',name:'Mastercard Debit',val:na}],
       credit:[{k:'visa',name:'Visa Credit',val:na,m:'b'},{k:'mastercard',name:'Mastercard Credit',val:na,m:'b'},{k:'amex',name:'American Express',val:na}].concat(POS_SEMI().map(r=>({...r,val:na})))
   };
@@ -737,7 +737,11 @@ function ensurePosBlended(pos, lang){
   if(old.length>1 && !pos.blendLegacy) pos.blendLegacy=old.map(r=>({...r}));
   const source=old[0] || (pos.nondom||[]).find(r=>r && r.k==='visa') || (pos.nondom||[])[0];
   if(source && source.val!=null) row.val=source.val;
-  if(old[0] && old[0].k==='combined') Object.assign(row,old[0]);
+  if(old[0] && old[0].k==='combined') {
+    const defaultName=row.name;
+    Object.assign(row,old[0]);
+    if(['Creditcards en Debitcards non-domestic (EEA)','Credit cards and Debit cards non-domestic (EEA)','Cartes de crédit et de débit non domestiques (EEE)'].includes(row.name)) row.name=defaultName;
+  }
   pos.blend=[row];
 }
 
@@ -1624,7 +1628,7 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     </tbody></table>`:''}
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
-    ${pricingMode()==='blended'?payTable(L('CREDITCARDS EN DEBITCARDS NON-DOMESTIC (EEA)','CREDIT CARDS AND DEBIT CARDS NON-DOMESTIC (EEA)','CARTES DE CRÉDIT ET DE DÉBIT NON DOMESTIQUES (EEE)'),P.blend,'blend','combined'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
+    ${pricingMode()==='blended'?payTable(L('CREDITCARDS EN DEBITCARDS NON-DOMESTIC','CREDIT CARDS AND DEBIT CARDS NON-DOMESTIC','CARTES DE CRÉDIT ET DE DÉBIT NON DOMESTIQUES'),P.blend,'blend','combined'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
     ${pricingMode()==='blended'?'':payTable('CREDIT CARDS',P.credit,'credit','card')}
     ${moBelow?moBlock:''}
     ${icNote()}
