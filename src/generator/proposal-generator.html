@@ -1601,9 +1601,9 @@ function pgPos(){
     `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="${key}.${i}.val">${esc(icSfx(r.val, icPosOk(key,r)))}</td>`+
     (stf?[1,2].slice(0,stfCount('p')-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`+
     ((stfR&&stfSelOn(`p.${key}.${i}`))?stfSubRows(`p.${key}.${i}`, icPosOk(key,r), 1, 'pr2 posval'):''); }).join('');
-  const payTable=(label,list,key,icon,offset)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
+  const payTable=(label,list,key,icon,offset,extraRows)=>`<table class="ptable pos">${stf?STFCOLS():POSCOLS}<tbody>
       ${stf?`<tr class="phead"><td colspan="2" contenteditable>${label}</td>${stfHead('td','vh','p')}</tr>`:posHead(label,'',L('Tarief','Rate'))}
-      ${payRows(list,key,icon,offset)}
+      ${payRows(list,key,icon,offset)}${extraRows||''}
     </tbody></table>`;
   const bedrijf=esc(S.fields.bedrijf||'');
   const moBelow=!posOpt('smart');
@@ -1628,8 +1628,8 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     </tbody></table>`:''}
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
-    ${pricingMode()==='blended'?payTable(L('CREDITCARDS EN DEBITCARDS NON-DOMESTIC','CREDIT CARDS AND DEBIT CARDS NON-DOMESTIC','CARTES DE CRÉDIT ET DE DÉBIT NON DOMESTIQUES'),P.blend,'blend','combined'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
-    ${payTable('CREDIT CARDS',pricingMode()==='blended'?P.credit.map(r=>r.k==='amex'?r:{...r,on:false}):P.credit,'credit','card')}
+    ${pricingMode()==='blended'?payTable(L('CREDITCARDS EN DEBITCARDS NON-DOMESTIC','CREDIT CARDS AND DEBIT CARDS NON-DOMESTIC','CARTES DE CRÉDIT ET DE DÉBIT NON DOMESTIQUES'),P.blend,'blend','combined',0,payRows(P.credit.map(r=>r.k==='amex'?r:{...r,on:false}),'credit','card')):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
+    ${pricingMode()==='blended'?'':payTable('CREDIT CARDS',P.credit,'credit','card')}
     ${moBelow?moBlock:''}
     ${icNote()}
     ${foot()}
