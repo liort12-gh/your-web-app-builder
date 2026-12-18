@@ -35,20 +35,21 @@ function setup() {
     TERM_SVG: '',
     PHONE_SVG: '',
     FLAGS: {},
-    A: {},
+    A: { mastercard: 'mastercard-logo', visa: 'visa-logo' },
   };
   const fns = runInNewContext(`${defaults}\n${render}\n({posDefaults, ensurePosBlended, pgPos})`, ctx);
   ctx.S.pos = fns.posDefaults('nl');
   return { ...fns, S: ctx.S };
 }
 
-test('blended POS shows one editable debit entry and one editable credit entry', () => {
+test('blended POS shows one combined editable entry with both card logos', () => {
   const { pgPos } = setup();
   const output = pgPos();
-  assert.ok(output.includes('Debit cards'));
-  assert.ok(output.includes('Credit cards'));
+  assert.ok(output.includes('Creditcards en Debitcards non-domestic (EEA)'));
+  assert.ok(output.includes('alt="Mastercard" src="mastercard-logo"'));
+  assert.ok(output.includes('alt="Visa" src="visa-logo"'));
   assert.ok(output.includes('data-pos="blend.0.val"'));
-  assert.ok(output.includes('data-pos="blend.1.val"'));
+  assert.ok(!output.includes('data-pos="blend.1.val"'));
   assert.ok(!output.includes('Visa Debit'));
   assert.ok(!output.includes('Visa Credit Consumer EEA'));
   assert.ok(!output.includes('American Express'));
@@ -72,14 +73,13 @@ test('older saved proposals seed blended rates from their existing Visa rows', (
     credit: [{ k: 'visa', name: 'Visa Credit', val: '1,20 %', m: 'b' }],
   };
   ensurePosBlended(pos, 'nl');
-  assert.equal(pos.blend.length, 2);
-  assert.equal(pos.blend[0].name, 'Debit cards');
+  assert.equal(pos.blend.length, 1);
+  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic (EEA)');
   assert.equal(pos.blend[0].val, '0,80 %');
-  assert.equal(pos.blend[1].name, 'Credit cards');
-  assert.equal(pos.blend[1].val, '1,20 %');
+
 });
 
-test('existing blended names and rates survive normalization', () => {
+test('previous separate rates are retained while the first rate becomes combined', () => {
   const { ensurePosBlended } = setup();
   const pos = {
     blend: [
@@ -90,8 +90,12 @@ test('existing blended names and rates survive normalization', () => {
     credit: [{ k: 'visa', val: '1,20 %', m: 'b' }],
   };
   ensurePosBlended(pos, 'nl');
-  assert.equal(pos.blend[0].name, 'Custom debit');
+  assert.equal(pos.blend[0].name, 'Creditcards en Debitcards non-domestic (EEA)');
   assert.equal(pos.blend[0].val, '0,55 %');
-  assert.equal(pos.blend[1].name, 'Custom credit');
-  assert.equal(pos.blend[1].val, '1,05 %');
+  assert.equal(pos.blend.length, 1);
+  assert.equal(pos.blendLegacy[1].name, 'Custom credit');
+  assert.equal(pos.blendLegacy[1].val, '1,05 %');
+  ensurePosBlended(pos, 'nl');
+  assert.equal(pos.blend[0].val, '0,55 %');
+  assert.equal(pos.blendLegacy.length, 2);
 });

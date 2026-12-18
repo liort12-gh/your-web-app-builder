@@ -724,21 +724,21 @@ function posDefaults(lang){
              {fl:'IT',name:P('Itali\u00eb (merchant in IT)','Italy (merchant in IT)'),val:'0,80 %',on:false},
              {fl:'FR',name:P('Frankrijk (merchant in FR)','France (merchant in FR)'),val:'\u20ac 0,05 + 0,80 %',on:false},
              {fl:'LU',name:P('Luxemburg (merchant in LU)','Luxembourg (merchant in LU)'),val:'\u20ac 0,05 + 0,80 %',on:false}],
-      blend:[{k:'debit',name:P('Debit cards','Debit cards','Cartes de débit'),val:na},{k:'credit',name:P('Credit cards','Credit cards','Cartes de crédit'),val:na}],
+      blend:[{k:'combined',name:P('Creditcards en Debitcards non-domestic (EEA)','Credit cards and Debit cards non-domestic (EEA)','Cartes de crédit et de débit non domestiques (EEE)'),val:na}],
       nondom:[{k:'visa',name:'Visa Debit',val:na},{k:'mastercard',name:'Mastercard Debit',val:na}],
       credit:[{k:'visa',name:'Visa Credit',val:na,m:'b'},{k:'mastercard',name:'Mastercard Credit',val:na,m:'b'},{k:'amex',name:'American Express',val:na}].concat(POS_SEMI().map(r=>({...r,val:na})))
   };
 }
-/* blended POS has one debit and one credit rate; seed older saves from their Visa rows */
+/* one combined blended rate; retain the previous separate rows for older saves */
 function ensurePosBlended(pos, lang){
   if(!pos) return;
   const old=Array.isArray(pos.blend)?pos.blend:[];
-  const rows=posDefaults(lang||'nl').blend.map((r,i)=>old[i]?{...r,...old[i]}:r);
-  const debit=(pos.nondom||[]).find(r=>r && r.k==='visa') || (pos.nondom||[])[0];
-  const credit=(pos.credit||[]).find(r=>r && r.k==='visa' && r.m!=='s') || (pos.credit||[])[0];
-  if(!old[0] && debit && debit.val!=null) rows[0].val=debit.val;
-  if(!old[1] && credit && credit.val!=null) rows[1].val=credit.val;
-  pos.blend=rows;
+  const row=posDefaults(lang||'nl').blend[0];
+  if(old.length>1 && !pos.blendLegacy) pos.blendLegacy=old.map(r=>({...r}));
+  const source=old[0] || (pos.nondom||[]).find(r=>r && r.k==='visa') || (pos.nondom||[])[0];
+  if(source && source.val!=null) row.val=source.val;
+  if(old[0] && old[0].k==='combined') Object.assign(row,old[0]);
+  pos.blend=[row];
 }
 
 /* older saves write terminal prices as "€ 349,-"; the rest of the proposal shows two decimals */
@@ -857,7 +857,7 @@ function renderSidebar(){
     <div class="hint">Uitzetten voor een offerte met alleen POS.</div>
     <h3>Prijsmodel creditcards</h3>
     ${[['blended','Blended (standaard)'],['semi','Semi-blended'],['icpp','IC++']].map(([v,t])=>`<label class="chk"><input type="radio" name="pricingMode" value="${v}" ${pricingMode()===v?'checked':''}> ${t}</label>`).join('')}
-    <div class="hint">Blended: ECOM één tarief per merk; POS één tarief voor debit en één voor credit. Semi-blended: tarief per kaarttype (Consumer EEA, Commercial EEA, non-EEA) voor Visa en Mastercard. IC++ zet "IC++" achter de tarieven van Visa en Mastercard (ECOM) en van niet-binnenlandse debitcards en creditcards zonder Amex (POS).</div>
+    <div class="hint">Blended: ECOM één tarief per merk; POS één gecombineerd tarief voor creditcards en niet-binnenlandse debitcards (EEA). Semi-blended: tarief per kaarttype (Consumer EEA, Commercial EEA, non-EEA) voor Visa en Mastercard. IC++ zet "IC++" achter de tarieven van Visa en Mastercard (ECOM) en van niet-binnenlandse debitcards en creditcards zonder Amex (POS).</div>
     <h3>Transactiekosten</h3>
     ${[['standard','Opgeteld bij elk tarief (standaard)'],['page','Alleen op de financiële pagina'],['permethod','Vaste kosten per betaalmethode']].map(([v,t])=>`<label class="chk"><input type="radio" name="txMode" value="${v}" ${txMode()===v?'checked':''}> ${t}</label>`).join('')}
     <div class="hint">Standaard: de transactiekosten staan op de financiële pagina en zijn al opgeteld bij elk tarief in de ECOM-tabel. Alleen op de financiële pagina: de ECOM-tabel toont de tarieven zonder transactiekosten. Vaste kosten per betaalmethode: de aparte transactiekosten verdwijnen van de financiële pagina en het vaste bedrag staat bij elke betaalmethode (bijv. een eigen vast bedrag per kaarttype); de getoonde tarieven blijven bij het aanzetten gelijk.</div>`:''}
@@ -1592,7 +1592,7 @@ function pgPos(){
   });
   const stf=stfColsOn(), stfR=stfRowsOn();
   const payRows=(list,key,icon,offset)=>(key==='credit'?posCreditOrder(list):list.map((_,i)=>i)).map(local=>{ const r=list[local], i=local+(offset||0); return (r.on===false || !rowVisible(r)) ? '' :
-    `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:icon==='none'?'':`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
+    `<tr class="m"><td class="ic">${icon==='flag'?FLAGS[r.fl]:icon==='combined'?`<span style="display:flex;flex-direction:column;align-items:center"><img alt="Mastercard" src="${A.mastercard}" style="height:3mm"><img alt="Visa" src="${A.visa}" style="height:3mm"></span>`:icon==='none'?'':`<img src="${A[r.k]||''}">`}</td><td class="nm" contenteditable data-pos="${key}.${i}.name">${esc(r.name)}</td>`+
     (stf?'':`<td class="pr2"></td>`)+
     `<td class="pr2 posval${posGray(r.val)}" contenteditable data-pos="${key}.${i}.val">${esc(icSfx(r.val, icPosOk(key,r)))}</td>`+
     (stf?[1,2].slice(0,stfCount('p')-1).map(n=>stfCell(`p.${key}.${i}.${n}`, icPosOk(key,r), 'pr2 posval')).join(''):'')+`</tr>`+
@@ -1624,8 +1624,8 @@ ${posOpt('ttp')?`    <h3 class="posh" contenteditable>Tap to Pay / SoftPOS</h3>
     </tbody></table>`:''}
     <h3 class="posh" contenteditable>POS payments</h3>
     ${payTable('DEBIT CARDS DOMESTIC (Maestro, VPAY, VISA, Mastercard)',P.dom,'dom','flag')}
-    ${pricingMode()==='blended'?payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.blend.slice(0,1),'blend','none'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
-    ${pricingMode()==='blended'?payTable('CREDIT CARDS',P.blend.slice(1,2),'blend','none',1):payTable('CREDIT CARDS',P.credit,'credit','card')}
+    ${pricingMode()==='blended'?payTable(L('CREDITCARDS EN DEBITCARDS NON-DOMESTIC (EEA)','CREDIT CARDS AND DEBIT CARDS NON-DOMESTIC (EEA)','CARTES DE CRÉDIT ET DE DÉBIT NON DOMESTIQUES (EEE)'),P.blend,'blend','combined'):pricingMode()==='semi'?payTable('DEBIT CARDS',P.nondom.map(r=>({...r,name:/\(Commercial EEA\)$/.test(r.name)?r.name:r.name+' (Commercial EEA)'})),'nondom','card'):payTable('DEBIT CARDS NON-DOMESTIC (EEA)',P.nondom,'nondom','card')}
+    ${pricingMode()==='blended'?'':payTable('CREDIT CARDS',P.credit,'credit','card')}
     ${moBelow?moBlock:''}
     ${icNote()}
     ${foot()}
@@ -1876,7 +1876,7 @@ function renderNewTpl(){
   const co=esc(S.fields.bedrijf||'');
   const docName=T(P[0]&&P[0].querySelector('.pfoot span'))||T(document.querySelector('#preview .pfoot span'))||L('Voorstel','Proposal','Proposition');
   const price=t=>{ if(!t) return ''; t=esc(t); const m=t.match(/^(€\s?[\d.,]+(?:,-)?)\s*\+\s*(.+)$/); if(m) return `<span class="fx">${m[1]} +</span> <span class="pc">${m[2]}</span>`; if(/[a-zA-Z]{4,}/.test(t)&&!/%/.test(t)) return `<span style="color:#6B7A88">${t}</span>`; return `<span class="pc">${t}</span>`; };
-  const logo=td=>{ if(!td) return ''; const i=td.querySelector('img'), s=td.querySelector('svg'); if(i&&i.getAttribute('src')&&i.style.display!=='none') return `<span class="lg"><img src="${i.getAttribute('src')}" alt=""></span>`; if(s) return `<span class="lg">${s.outerHTML}</span>`; return ''; };
+  const logo=td=>{ if(!td) return ''; const images=[...td.querySelectorAll('img')].filter(i=>i.getAttribute('src')&&i.style.display!=='none'), i=images[0], s=td.querySelector('svg'); if(images.length>1) return `<span class="lg" style="height:36px;flex-direction:column">${images.map(i=>`<img src="${i.getAttribute('src')}" alt="${esc(i.getAttribute('alt')||'')}" style="max-height:16px">`).join('')}</span>`; if(i) return `<span class="lg"><img src="${i.getAttribute('src')}" alt=""></span>`; if(s) return `<span class="lg">${s.outerHTML}</span>`; return ''; };
   function table(tb){
     const rows=[...tb.querySelectorAll('tr')];
     const hdr=rows.find(r=>r.matches('thead tr,.phead'));
